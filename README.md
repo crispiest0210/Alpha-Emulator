@@ -68,7 +68,7 @@ This is deliberate: there is no migration path.
 
 **Branches.** On 2026-11-30 the merged or superseded branches `nds-bios-hle`, `worktree-gb-mode3-timing`,
 `gb-rtc-save-persistence` (same change as `0e693ea`), and `worktree-doc-fixes` (applied selectively in `a2c7c42`)
-were deleted. `worktree-gba-intrwait` (remote only) is fully merged. `worktree-gba-harness-fixes` (remote only)
+were deleted, as was the fully merged `worktree-gba-intrwait`. `worktree-gba-harness-fixes` (remote only)
 is the one branch with real work that is not on `main`: a GBA PPU debugger and a rendering golden manifest, both
 deferred in `40c86c8` along with the reasons.
 
