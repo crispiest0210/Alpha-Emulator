@@ -74,7 +74,11 @@ deferred in `40c86c8` along with the reasons.
 
 **Next steps, in priority order:**
 
-- [ ] Confirm CI is green on all three OSes for `f46e133` (pushed 2026-11-24).
+- [ ] Fix CI, which has failed on every run since at least 2026-08-25 (checked 2026-11-30). Two jobs fail:
+      `test (macos-latest)` on `frontend-core` `stepping_while_paused_advances_exactly_the_requested_frames`
+      (`crates/frontend-core/src/tests.rs:305`; passes locally and on Linux/Windows), and `cargo-deny`, which
+      cannot install the pinned toolchain inside its container and reports license and wildcard path-dependency
+      errors.
 - [x] Add `*.ast` (the real save-state extension), `*.sav.bak*`, and `config.toml.bad` to
       `.gitignore` (done 2026-11-24). Still open: decide whether to ignore BIOS/firmware dumps (`*.bin`).
 - [ ] Fix the GBA FLASH save bug: `gba_suite_save_flash64` and `gba_suite_save_flash128` both fail
