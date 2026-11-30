@@ -59,23 +59,22 @@ on a clean tree:
 `cargo xtask dev` (the windowed frontend) was **not** run in this review. Its last recorded hands-on
 check is in [AGENTS.md](AGENTS.md) under "What 'verified' means for the frontend".
 
-**In progress.** `f46e133` is committed on `main` but **not pushed**, so CI has not run on it yet.
+**In progress.** `f46e133` was pushed on 2026-11-24.
 It bumps the save-state layout to **GBA v7**, which now serialises the `WAITCNT` prefetch, the next
 sequential address, and the pending-fetch marker, and to **DS v6**, which covers the firmware image
 and SPI command state. It also pins the version, length, and hash of a freshly booted state for all
 four systems. Older GBA v6 and DS v5 save-state slots now fail with an incompatible-version error.
 This is deliberate: there is no migration path.
 
-**Branches.** `nds-bios-hle`, `worktree-gb-mode3-timing`, and `worktree-gba-intrwait` are fully
-merged. The work on `gb-rtc-save-persistence` (patch-identical to `0e693ea`) and on
-`worktree-doc-fixes` (applied selectively in `a2c7c42`) is already on `main`, even though git still
-lists those branches as unmerged. `worktree-gba-harness-fixes` (remote only) is the one branch with
-real work that is not on `main`: a GBA PPU debugger and a rendering golden manifest, both deferred
-in `40c86c8` along with the reasons.
+**Branches.** On 2026-11-30 the merged or superseded branches `nds-bios-hle`, `worktree-gb-mode3-timing`,
+`gb-rtc-save-persistence` (same change as `0e693ea`), and `worktree-doc-fixes` (applied selectively in `a2c7c42`)
+were deleted. `worktree-gba-intrwait` (remote only) is fully merged. `worktree-gba-harness-fixes` (remote only)
+is the one branch with real work that is not on `main`: a GBA PPU debugger and a rendering golden manifest, both
+deferred in `40c86c8` along with the reasons.
 
 **Next steps, in priority order:**
 
-- [ ] Push `f46e133` to `origin/main` and confirm CI is green on all three OSes.
+- [ ] Confirm CI is green on all three OSes for `f46e133` (pushed 2026-11-24).
 - [x] Add `*.ast` (the real save-state extension), `*.sav.bak*`, and `config.toml.bad` to
       `.gitignore` (done 2026-11-24). Still open: decide whether to ignore BIOS/firmware dumps (`*.bin`).
 - [ ] Fix the GBA FLASH save bug: `gba_suite_save_flash64` and `gba_suite_save_flash128` both fail
