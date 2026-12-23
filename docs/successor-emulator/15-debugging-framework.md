@@ -1,8 +1,32 @@
-# Prompt 15 — Debugging Framework (`debugger`)
+# 15 · Debugger
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 14](14-frontend-ui.md) · [Next · 16](16-savestate-framework.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and prompts 02–04/05 (`CpuIntrospect`) first.
+## Current implementation
+
+F9 opens the desktop debugger. Execution breakpoints inspect the program counter and watchpoints use recorded accesses. The DS debugger observes ARM9. GDB remote support and full execution tracing remain open.
+
+## Source map
+
+- [crates/core-common/src/debug.rs](../../crates/core-common/src/debug.rs)
+- [crates/debugger/src/breakpoints.rs](../../crates/debugger/src/breakpoints.rs)
+- [crates/debugger/src/view.rs](../../crates/debugger/src/view.rs)
+- [crates/frontend-core/src/emulation.rs](../../crates/frontend-core/src/emulation.rs)
+
+## Verification
+
+```sh
+cargo test -p debugger -p frontend-core
+```
+
+Exercise a read, a write and a range crossing a wide access. Opening a memory view must leave the machine unchanged. Use side-effect-free peeks and display unavailable bytes honestly.
+
+## Design requirements
+
+<details>
+<summary>Original specification 15 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and prompts 02–04/05 (`CpuIntrospect`) first.
 
 ## Objective
 
@@ -125,3 +149,5 @@ Prioritize the in-app `egui` panel for everyday contributor use; treat the GDB-r
 a lower-priority "nice to have for power users/IDE integration" within this prompt's scope if
 time-constrained — the in-app panel is what most contributors debugging a PPU/CPU accuracy issue
 will actually reach for day to day.
+
+</details>

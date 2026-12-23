@@ -1,8 +1,32 @@
-# Prompt 07 — Scheduler & Timing Integration
+# 07 · Clocks and scheduling
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 06](06-memory-subsystem.md) · [Next · 08](08-graphics-architecture.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first. Prompt 02 defines the
+## Current implementation
+
+GB drains events scheduled at absolute cycle counts. GBA advances devices between DMA units and accounts for CPU work at instruction boundaries. DS runs two clocks in short slices inside each video interval.
+
+## Source map
+
+- [crates/core-common/src/scheduler.rs](../../crates/core-common/src/scheduler.rs)
+- [crates/system-gb/src/timing.rs](../../crates/system-gb/src/timing.rs)
+- [crates/system-gba/src/system.rs](../../crates/system-gba/src/system.rs)
+- [crates/system-nds/src/system.rs](../../crates/system-nds/src/system.rs)
+
+## Verification
+
+```sh
+cargo test -p core-common -p system-gb -p system-gba -p system-nds
+```
+
+Check the last cycle before an event and the first cycle after it. Include an enabled interrupt during a wait and an operation that crosses several timer edges. Verify that restoring the state preserves pending work.
+
+## Design requirements
+
+<details>
+<summary>Original specification 07 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and [02-core-framework.md](02-core-framework.md) first. Prompt 02 defines the
 generic `Scheduler<E>` primitive; this prompt is about *using it correctly* to wire timers, the
 PPU's scanline/mode state machine, the APU frame sequencer, and DMA triggers into a coherent
 per-system timing model. It is the connective tissue prompt between 02 and 08/09/12/13.
@@ -113,3 +137,5 @@ If you're unsure whether something belongs in "timing/scheduling" (this prompt) 
 sound generation" (prompts 08/09), the test is: does it need to happen at a precise cycle count
 regardless of whether anyone's looking at pixels/samples yet? If yes, it's scheduling. If it's
 about *what value gets computed* once triggered, it's the other prompt's job.
+
+</details>

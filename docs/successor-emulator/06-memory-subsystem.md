@@ -1,8 +1,32 @@
-# Prompt 06 — Memory Subsystem
+# 06 · Memory and DMA
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 05](05-cpu-arm946e.md) · [Next · 07](07-scheduler-timing.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first.
+## Current implementation
+
+Each machine owns its address decode and device side effects. GBA cartridge reads charge at the requested width and preserve address-derived bytes beyond the image. DS cores see different memory maps over shared storage.
+
+## Source map
+
+- [crates/system-gb/src/memory.rs](../../crates/system-gb/src/memory.rs)
+- [crates/system-gba/src/dma.rs](../../crates/system-gba/src/dma.rs)
+- [crates/system-gba/src/waitstates.rs](../../crates/system-gba/src/waitstates.rs)
+- [crates/system-nds/src/memory.rs](../../crates/system-nds/src/memory.rs)
+
+## Verification
+
+```sh
+cargo test -p system-gb -p system-gba -p system-nds
+```
+
+Exercise the edge of a mirror, partial ROM data and a watched transfer. Compare the debugger log and returned bytes. A byte store to GBA palette memory has different semantics from either half of a wider store.
+
+## Design requirements
+
+<details>
+<summary>Original specification 06 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and [02-core-framework.md](02-core-framework.md) first.
 
 ## Objective
 
@@ -113,3 +137,5 @@ wiring.
 GBATEK (for GBA/NDS) and Pan Docs (for GB/GBC) are the authoritative references for memory-map
 and save-chip behavior — verify address ranges and mapper semantics against them, not against
 recollection of how other emulators do it.
+
+</details>

@@ -1,8 +1,33 @@
-# Prompt 14 — Frontend / UI (`frontend-core`, `frontend-native`)
+# 14 · Desktop and library
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 13](13-system-nds.md) · [Next · 15](15-debugging-framework.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and prompts 02, 09, 10, and (for whichever systems exist by
+## Current implementation
+
+The session worker owns the machine. A bounded frame channel supplies owned buffers to the UI and can drop presentation frames when full. Panels borrow ChromeState and return UiAction values. SQLite tracks the library and snapshots.
+
+## Source map
+
+- [crates/frontend-native/src/app.rs](../../crates/frontend-native/src/app.rs)
+- [crates/frontend-native/src/chrome/mod.rs](../../crates/frontend-native/src/chrome/mod.rs)
+- [crates/frontend-core/src/emulation.rs](../../crates/frontend-core/src/emulation.rs)
+- [crates/frontend-core/src/frame.rs](../../crates/frontend-core/src/frame.rs)
+- [crates/library/src/paths.rs](../../crates/library/src/paths.rs)
+
+## Verification
+
+```sh
+cargo test -p frontend-native -p frontend-core -p library
+```
+
+Launch with an isolated data directory. Import a cartridge, resize the window, pause, save, reload and reopen the library. Check the log for the actual data paths before reporting a persistence issue.
+
+## Design requirements
+
+<details>
+<summary>Original specification 14 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and prompts 02, 09, 10, and (for whichever systems exist by
 the time this is implemented) 11–13 first.
 
 ## Objective
@@ -140,3 +165,5 @@ leak into `frontend-native`.
 This prompt is explicitly instructed by the project-wide agent guidelines to be verified by
 actually running the app and exercising the golden path and edge cases in a real window, not by
 compilation success alone.
+
+</details>

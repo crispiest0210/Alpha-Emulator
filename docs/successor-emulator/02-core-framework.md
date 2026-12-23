@@ -1,8 +1,32 @@
-# Prompt 02 — Core Framework (`core-common`)
+# 02 · Core interfaces
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 01](01-repo-bootstrap.md) · [Next · 03](03-cpu-sm83.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` first, especially §4 (cross-cutting abstractions). This
+## Current implementation
+
+System owns frame stepping and machine state. Cpu executes against a bus supplied by its caller. CpuIntrospect and Disassemble expose debugger data separately. The Savable trait lives in the dependency-free direction from core-common to savestate.
+
+## Source map
+
+- [crates/core-common/src/system.rs](../../crates/core-common/src/system.rs)
+- [crates/core-common/src/cpu.rs](../../crates/core-common/src/cpu.rs)
+- [crates/core-common/src/bus.rs](../../crates/core-common/src/bus.rs)
+- [crates/core-common/src/event_types.rs](../../crates/core-common/src/event_types.rs)
+
+## Verification
+
+```sh
+cargo test -p core-common
+```
+
+Start with the mock system when changing a trait. Confirm that both frontends can still consume the interface without introducing a window or audio device into the core.
+
+## Design requirements
+
+<details>
+<summary>Original specification 02 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) first, especially §4 (cross-cutting abstractions). This
 prompt is where those abstractions get real definitions; every later prompt depends on the
 exact trait shapes decided here, so get the signatures right before building on top of them.
 
@@ -142,3 +166,5 @@ starts should be treated as expensive — coordinate before doing so rather than
 Resist the temptation to make `Scheduler` or `Bus` "smart" about specific hardware quirks (e.g.
 GBA's prefetch buffer, NDS's dual-bus arbitration) — those are prompt 06/07/12/13's job, built on
 top of these primitives, not folded into them.
+
+</details>

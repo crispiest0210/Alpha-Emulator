@@ -1,8 +1,31 @@
-# Prompt 17 — Testing Infrastructure (`testing/harness`)
+# 17 · Accuracy and regression testing
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 16](16-savestate-framework.md) · [Next · 18](18-performance-optimization.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` first. Prompts 03–13 all reference this harness as their
+## Current implementation
+
+The corpus owns fixture metadata and expected failures. The harness runs the machines and checks results. The December 2026 local run reported 41 passes and 15 documented failures across 56 cases.
+
+## Source map
+
+- [testing/corpus/src/lib.rs](../../testing/corpus/src/lib.rs)
+- [testing/harness/src/lib.rs](../../testing/harness/src/lib.rs)
+- [xtask/src/main.rs](../../xtask/src/main.rs)
+
+## Verification
+
+```sh
+cargo xtask test --accuracy
+```
+
+Fetch the fixtures first with cargo xtask fetch-test-roms. Inspect skips, timeouts and unexpected passes. Keep a case unvalidated until an independent reference exists. See the contributor guide before changing a marker.
+
+## Design requirements
+
+<details>
+<summary>Original specification 17 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) first. Prompts 03–13 all reference this harness as their
 acceptance-testing mechanism; this prompt should land early enough (in practice, alongside or
 just after prompt 02) that those prompts can use it rather than each inventing an ad hoc local
 test runner. If ordering pressure forces a prompt to build a minimal local runner first, that
@@ -120,3 +143,5 @@ adapter pattern extensible.
 This is infrastructure the predecessor project never had at all. Treat getting it right and
 landing it early as at least as high-priority as any individual system prompt — every accuracy
 claim made anywhere else in this collection is only as credible as this harness is trustworthy.
+
+</details>

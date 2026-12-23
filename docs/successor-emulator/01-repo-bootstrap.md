@@ -1,8 +1,32 @@
-# Prompt 01 — Repository Bootstrap
+# 01 · Workspace and toolchain
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Next · 02](02-core-framework.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` first. All tech-stack and workspace-layout decisions there
+## Current implementation
+
+The workspace pins the toolchain and centralizes dependency versions. The setup task probes host libraries and prints installation commands. The dev profile optimizes dependencies so interactive development remains practical.
+
+## Source map
+
+- [Cargo.toml](../../Cargo.toml)
+- [rust-toolchain.toml](../../rust-toolchain.toml)
+- [xtask/src/main.rs](../../xtask/src/main.rs)
+- [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
+
+## Verification
+
+```sh
+cargo xtask setup
+```
+
+If a clean clone fails before Rust compilation, compare the platform package check with SETUP.md and the Linux CI job. Keep all three synchronized. Verify that xtask still builds independently.
+
+## Design requirements
+
+<details>
+<summary>Original specification 01 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) first. All tech-stack and workspace-layout decisions there
 are final; this prompt implements the skeleton, it does not re-decide the stack.
 
 ## Objective
@@ -115,3 +139,5 @@ were written assuming these exact names.
 If `cargo-dist`/`cargo-packager` (prompt 19) or `cargo-deny` are not yet installed in the dev
 environment, `cargo xtask setup` is the right place to install or instruct installing them too —
 don't leave that to prompt 19 to discover cold.
+
+</details>

@@ -1,6 +1,50 @@
-# Successor Emulator — Master Architecture & Prompt Index
+# Alpha architecture and specification index
 
 [Project](../../README.md) · [Next · 01](01-repo-bootstrap.md)
+
+Read this index first. Work through the numbered specifications in order for initial implementation. For maintenance, find the affected subsystem below and check its dependencies before editing. Each chapter starts with current behavior and a focused check. Expand the original specification for design requirements and acceptance criteria.
+
+## Runtime architecture
+
+1. [Platform selection](../../crates/frontend-core/src/platform.rs) identifies a cartridge and constructs the corresponding machine. Both native and headless entry points use the same selection logic.
+2. The [system contract](../../crates/core-common/src/system.rs) accepts input and advances the machine. Each system coordinates its CPU, memory, devices, interrupts and video timing.
+3. The desktop [session worker](../../crates/frontend-core/src/emulation.rs) publishes frames and buffers audio. The [native app](../../crates/frontend-native/src/app.rs) interprets user actions. The [CLI](../../crates/frontend-headless/src/main.rs) can run without a window.
+4. [Snapshots](../../crates/savestate/src/lib.rs) capture emulated state. The [library](../../crates/library/src/lib.rs) persists cartridge and snapshot metadata separately.
+
+## Find a subsystem
+
+| Chapter | Main entry point | Focused check |
+|---|---|---|
+| [01 · Workspace and toolchain](01-repo-bootstrap.md) | [Cargo.toml](../../Cargo.toml) | `cargo xtask setup` |
+| [02 · Core interfaces](02-core-framework.md) | [crates/core-common/src/system.rs](../../crates/core-common/src/system.rs) | `cargo test -p core-common` |
+| [03 · Game Boy CPU](03-cpu-sm83.md) | [crates/cpu-sm83/src/exec.rs](../../crates/cpu-sm83/src/exec.rs) | `cargo test -p cpu-sm83 -p system-gb` |
+| [04 · ARM7TDMI](04-cpu-arm7tdmi.md) | [crates/cpu-arm7tdmi/src/arm.rs](../../crates/cpu-arm7tdmi/src/arm.rs) | `cargo test -p cpu-arm7tdmi -p system-gba -p system-nds` |
+| [05 · ARM946E-S](05-cpu-arm946e.md) | [crates/cpu-arm946e/src/lib.rs](../../crates/cpu-arm946e/src/lib.rs) | `cargo test -p cpu-arm946e -p system-nds` |
+| [06 · Memory and DMA](06-memory-subsystem.md) | [crates/system-gb/src/memory.rs](../../crates/system-gb/src/memory.rs) | `cargo test -p system-gb -p system-gba -p system-nds` |
+| [07 · Clocks and scheduling](07-scheduler-timing.md) | [crates/core-common/src/scheduler.rs](../../crates/core-common/src/scheduler.rs) | `cargo test -p core-common -p system-gb -p system-gba -p system-nds` |
+| [08 · Graphics and composition](08-graphics-architecture.md) | [crates/ppu-tile2d/src/compositor.rs](../../crates/ppu-tile2d/src/compositor.rs) | `cargo test -p ppu-tile2d -p system-gb -p system-gba -p system-nds` |
+| [09 · Audio pipeline](09-audio-architecture.md) | [crates/apu-shared/src/channels.rs](../../crates/apu-shared/src/channels.rs) | `cargo test -p apu-shared -p system-gb -p system-gba -p system-nds` |
+| [10 · Input and controls](10-input-system.md) | [crates/frontend-core/src/input.rs](../../crates/frontend-core/src/input.rs) | `cargo test -p frontend-core -p frontend-native` |
+| [11 · Game Boy and Game Boy Color](11-system-gb-gbc.md) | [crates/system-gb/src/system.rs](../../crates/system-gb/src/system.rs) | `cargo test -p system-gb -p system-gbc` |
+| [12 · Game Boy Advance](12-system-gba.md) | [crates/system-gba/src/system.rs](../../crates/system-gba/src/system.rs) | `cargo test -p system-gba -p cart-common` |
+| [13 · Nintendo DS](13-system-nds.md) | [crates/system-nds/src/system.rs](../../crates/system-nds/src/system.rs) | `cargo test -p system-nds` |
+| [14 · Desktop and library](14-frontend-ui.md) | [crates/frontend-native/src/app.rs](../../crates/frontend-native/src/app.rs) | `cargo test -p frontend-native -p frontend-core -p library` |
+| [15 · Debugger](15-debugging-framework.md) | [crates/core-common/src/debug.rs](../../crates/core-common/src/debug.rs) | `cargo test -p debugger -p frontend-core` |
+| [16 · Snapshots and rewind](16-savestate-framework.md) | [crates/savestate/src/lib.rs](../../crates/savestate/src/lib.rs) | `cargo test -p savestate -p frontend-core` |
+| [17 · Accuracy and regression testing](17-testing-infrastructure.md) | [testing/corpus/src/lib.rs](../../testing/corpus/src/lib.rs) | `cargo xtask test --accuracy` |
+| [18 · Performance and profiling](18-performance-optimization.md) | [testing/harness/benches/systems.rs](../../testing/harness/benches/systems.rs) | `cargo xtask bench --quick --filter nds/` |
+| [19 · Builds, releases and documentation](19-packaging-cicd-docs.md) | [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | `cargo doc --workspace --no-deps --document-private-items` |
+
+## Current decisions
+
+The repository uses native Rust frontends, shared interpreters, a software DS rasterizer and explicit state serialization. Release archives come from a handwritten workflow. The initial plans below also describe proposed features, including remote debugging and cache modeling. Check the [compatibility table](../../README.md#compatibility) and linked source before treating a proposal as shipped.
+
+[Setup](../../SETUP.md) · [Contributor checks](../../CONTRIBUTING.md) · [Benchmark results](../performance.md) · [Engineering notes](../../AGENTS.md)
+
+## Design requirements
+
+<details>
+<summary>Original specification 00 · design rationale and acceptance criteria</summary>
 
 **Read this document before opening any other prompt in this directory.** It is the shared
 reference every other prompt in `docs/successor-emulator/` assumes you already know. Each
@@ -195,25 +239,25 @@ These names are used without re-explanation in every later prompt:
 
 | # | File | Deliverable |
 |---|---|---|
-| 01 | `01-repo-bootstrap.md` | Workspace skeleton, xtask, CI scaffold, lint/format config |
-| 02 | `02-core-framework.md` | `core-common`: Scheduler, Bus, Cpu trait, System trait, event types |
-| 03 | `03-cpu-sm83.md` | Sharp SM83 CPU core (GB/GBC) |
-| 04 | `04-cpu-arm7tdmi.md` | ARM7TDMI CPU core (GBA, NDS ARM7) |
-| 05 | `05-cpu-arm946e.md` | ARM946E-S CPU core (NDS ARM9, CP15, caches) |
-| 06 | `06-memory-subsystem.md` | Bus implementations, MMIO dispatch, DMA controllers per system |
-| 07 | `07-scheduler-timing.md` | Scheduler implementation details, timers, frame sequencer wiring |
-| 08 | `08-graphics-architecture.md` | `ppu-tile2d` shared primitives + per-system PPU/GPU backends incl. NDS 3D |
-| 09 | `09-audio-architecture.md` | `apu-shared` + per-system APU backends + ring-buffer output pipeline |
-| 10 | `10-input-system.md` | Input abstraction, keybind mapping, rumble/RTC-adjacent peripherals |
-| 11 | `11-system-gb-gbc.md` | `system-gb` + `system-gbc` full assembly |
-| 12 | `12-system-gba.md` | `system-gba` full assembly |
-| 13 | `13-system-nds.md` | `system-nds` full assembly |
-| 14 | `14-frontend-ui.md` | `frontend-core`, `frontend-native`, library UI, HUD, keybind UI |
-| 15 | `15-debugging-framework.md` | Breakpoints, disassembly, memory/register viewers, GDB-remote server |
-| 16 | `16-savestate-framework.md` | Versioned format, `Savable` conventions, rewind buffer, library index |
-| 17 | `17-testing-infrastructure.md` | Accuracy test-ROM harness, snapshot tests, CI wiring |
-| 18 | `18-performance-optimization.md` | Profiling workflow, JIT/interpreter tradeoffs, dynarec go/no-go |
-| 19 | `19-packaging-cicd-docs.md` | Release automation, packaging, docs generation, contributor onboarding |
+| 01 | [01-repo-bootstrap.md](01-repo-bootstrap.md) | Workspace skeleton, xtask, CI scaffold, lint/format config |
+| 02 | [02-core-framework.md](02-core-framework.md) | `core-common`: Scheduler, Bus, Cpu trait, System trait, event types |
+| 03 | [03-cpu-sm83.md](03-cpu-sm83.md) | Sharp SM83 CPU core (GB/GBC) |
+| 04 | [04-cpu-arm7tdmi.md](04-cpu-arm7tdmi.md) | ARM7TDMI CPU core (GBA, NDS ARM7) |
+| 05 | [05-cpu-arm946e.md](05-cpu-arm946e.md) | ARM946E-S CPU core (NDS ARM9, CP15, caches) |
+| 06 | [06-memory-subsystem.md](06-memory-subsystem.md) | Bus implementations, MMIO dispatch, DMA controllers per system |
+| 07 | [07-scheduler-timing.md](07-scheduler-timing.md) | Scheduler implementation details, timers, frame sequencer wiring |
+| 08 | [08-graphics-architecture.md](08-graphics-architecture.md) | `ppu-tile2d` shared primitives + per-system PPU/GPU backends incl. NDS 3D |
+| 09 | [09-audio-architecture.md](09-audio-architecture.md) | `apu-shared` + per-system APU backends + ring-buffer output pipeline |
+| 10 | [10-input-system.md](10-input-system.md) | Input abstraction, keybind mapping, rumble/RTC-adjacent peripherals |
+| 11 | [11-system-gb-gbc.md](11-system-gb-gbc.md) | `system-gb` + `system-gbc` full assembly |
+| 12 | [12-system-gba.md](12-system-gba.md) | `system-gba` full assembly |
+| 13 | [13-system-nds.md](13-system-nds.md) | `system-nds` full assembly |
+| 14 | [14-frontend-ui.md](14-frontend-ui.md) | `frontend-core`, `frontend-native`, library UI, HUD, keybind UI |
+| 15 | [15-debugging-framework.md](15-debugging-framework.md) | Breakpoints, disassembly, memory/register viewers, GDB-remote server |
+| 16 | [16-savestate-framework.md](16-savestate-framework.md) | Versioned format, `Savable` conventions, rewind buffer, library index |
+| 17 | [17-testing-infrastructure.md](17-testing-infrastructure.md) | Accuracy test-ROM harness, snapshot tests, CI wiring |
+| 18 | [18-performance-optimization.md](18-performance-optimization.md) | Profiling workflow, JIT/interpreter tradeoffs, dynarec go/no-go |
+| 19 | [19-packaging-cicd-docs.md](19-packaging-cicd-docs.md) | Release automation, packaging, docs generation, contributor onboarding |
 
 Implement in roughly this order; 01–02 are hard prerequisites for everything else. 03–10 can
 proceed in parallel once 02 lands, provided each stays within its crate boundary. 11 (GB/GBC)
@@ -222,3 +266,5 @@ the smallest system and the place to prove the shared abstractions actually gene
 paying the cost of a bad abstraction across four systems. 13 (NDS) is the largest and should
 start only after 12 is stable, since NDS reuses the ARM7TDMI core and much of the 2D PPU
 compositing logic from GBA.
+
+</details>

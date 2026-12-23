@@ -1,30 +1,12 @@
-//! Headless CLI driver: run a ROM with no window, no audio device, and no GPU.
+//! Run cartridges without a window, audio device or GPU.
 //!
-//! # Why this exists separately from the test harness
+//! The CLI uses the same [platform selector](frontend_core::platform) as the desktop.
+//! Use `identify` to inspect a cartridge, `run` to reproduce a sequence of frames,
+//! and `check-determinism` to compare the final framebuffer hashes of two runs.
 //!
-//! `testing/harness` drives systems in-process and asserts. This drives one from a shell and
-//! prints. They are not the same job: a bisect over emulator commits, a CI step that diffs a
-//! framebuffer hash, or a bug report that needs "run this ROM for 600 frames and tell me what
-//! you see" all want a binary, not a `#[test]`.
-//!
-//! It also proves something the harness cannot: that a system is usable through the [`System`]
-//! trait alone, with nothing from `frontend-native` and no UI framework linked in. If that ever
-//! stops being true, this binary stops compiling — which is the crate-boundary rule enforcing
-//! itself at the place it matters most.
-//!
-//! # It can press buttons
-//!
-//! `--press <button>@<frame>[:<frames>]`, repeatable. Everything a commercial game does past its
-//! title screen is on the far side of one button press, so without this the only thing reachable
-//! without a window is a game's attract loop — and that is a small fraction of what a game is.
-//!
-//! # Sharing the loader with the window
-//!
-//! The extension-to-system decision lives in [`frontend_core::platform`], not here. It used to be
-//! a `match` in this file, and the native frontend would have needed a second copy — which is how
-//! two frontends end up disagreeing about what a `.gbc` file is. A `.gb` file gets Game Boy
-//! *hardware* and a `.gbc` file colour hardware; the header inside decides whether the colour
-//! machine runs in full colour or in DMG-compatibility mode, and that is `GbcSystem`'s business.
+//! Repeat `--press button@frame:duration` to script input. Use `--save-state` and
+//! `--state` with the same cartridge and a compatible build to revisit a frame.
+//! The accuracy harness adds assertions and expected results to in-process runs.
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
@@ -48,52 +30,28 @@ enum Command {
         /// Also print a hash every N frames, to locate where two runs diverge.
         #[arg(long)]
         trace_every: Option<u64>,
-        /// Write the final framebuffer here as a PNG.
-        ///
-        /// This is how a rendering test ROM gets *looked at* rather than reduced to a hash. Two of
-        /// the corpus's open gaps — dmg-acid2 and cgb-acid2, which render and complete but have
-        /// never been compared against their published reference images — need exactly this and
-        /// nothing more.
+        /// Save the final framebuffer as a PNG for visual comparison.
         #[arg(long, value_name = "FILE")]
         save_frame: Option<PathBuf>,
-        /// Hold a button for a while: `--press start@4500` or `--press a@600:30`.
+        /// Hold a button for 10 frames by default. Repeat to script a sequence.
         ///
-        /// Without this nothing past a title screen is reachable headlessly, which is where most
-        /// of what a commercial game does actually lives. The frame number is the first frame the
-        /// button is down and the optional count is how many frames it stays down, defaulting to
-        /// 10 — long enough for a game polling once a frame to see it, short enough not to read as
-        /// a second press. Repeat the flag for a sequence.
+        /// Use `--press start@30` for the default duration or `--press a@60:5` for five frames.
         #[arg(long, value_name = "BUTTON@FRAME[:FRAMES]")]
         press: Vec<ButtonPress>,
-        /// Load a save state before running, so a bug report becomes reproducible.
-        ///
-        /// A picture that is wrong only after an hour of play cannot be reached by a press
-        /// schedule. With the state file from the moment it went wrong, it can be re-rendered,
-        /// dumped, and bisected against here instead of in a window.
+        /// Restore a compatible snapshot from the same cartridge before stepping.
         #[arg(long, value_name = "FILE")]
         state: Option<PathBuf>,
-        /// Write a save state after the last frame, in the format the window reads.
-        ///
-        /// The other half of `--state`: it makes the pair round-trippable, which is what proves
-        /// the loader reads the header the windowed frontend writes rather than one guessed at.
+        /// Save a desktop-compatible snapshot after the final frame.
         #[arg(long, value_name = "FILE")]
         save_state: Option<PathBuf>,
     },
-    /// Run a ROM twice from the same start and report whether the two runs match.
-    ///
-    /// Determinism is the property every save state, rewind, and replay depends on. It is
-    /// cheap to check and easy to lose — one `HashMap` iteration order or one unseeded RNG in
-    /// the wrong place is enough.
+    /// Compare final framebuffer hashes from two independent runs of the same ROM.
     CheckDeterminism {
         rom: PathBuf,
         #[arg(long, default_value_t = 600)]
         frames: u64,
     },
-    /// Report what a ROM is without running it: system, title, size, content hash.
-    ///
-    /// The same probe the library importer uses, so a title or hash printed here is the one that
-    /// would be indexed — which is what makes "why is this listed under that name?" answerable
-    /// without opening the application.
+    /// Print system, title, size and content hash without running the cartridge.
     Identify { rom: PathBuf },
 }
 

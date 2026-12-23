@@ -1,8 +1,31 @@
-# Prompt 03 — Sharp SM83 CPU Core (`cpu-sm83`)
+# 03 · Game Boy CPU
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 02](02-core-framework.md) · [Next · 04](04-cpu-arm7tdmi.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first. This prompt implements
+## Current implementation
+
+The SM83 returns t-cycles. Memory accesses advance the bus before the transfer so due timer and display events are visible to the instruction. DMG and CGB use the same instruction implementation.
+
+## Source map
+
+- [crates/cpu-sm83/src/exec.rs](../../crates/cpu-sm83/src/exec.rs)
+- [crates/cpu-sm83/src/disasm.rs](../../crates/cpu-sm83/src/disasm.rs)
+- [crates/system-gb/src/timing.rs](../../crates/system-gb/src/timing.rs)
+
+## Verification
+
+```sh
+cargo test -p cpu-sm83 -p system-gb
+```
+
+Check flag results and cycle counts separately. For a timing change, run both instruction and memory timing fixtures. All eleven individual instruction ROMs pass, while the combined program still reaches STOP.
+
+## Design requirements
+
+<details>
+<summary>Original specification 03 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and [02-core-framework.md](02-core-framework.md) first. This prompt implements
 `crates/cpu-sm83` against the `Cpu`, `Bus`, and `Savable` traits defined in prompt 02 — it does
 not redefine them.
 
@@ -119,3 +142,5 @@ The HALT bug and EI-delay quirk are the two most commonly-missed SM83 accuracy d
 hobbyist emulators — Pan Docs and Mooneye's test suite both document them precisely. Do not
 skip them as "edge cases"; real commercial games rely on the EI-delay behavior for interrupt
 timing.
+
+</details>

@@ -1,8 +1,32 @@
-# Prompt 04 — ARM7TDMI CPU Core (`cpu-arm7tdmi`)
+# 04 · ARM7TDMI
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 03](03-cpu-sm83.md) · [Next · 05](05-cpu-arm946e.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first.
+## Current implementation
+
+The GBA CPU and DS ARM7 share the interpreter. ARM and Thumb decode separately and share register banking, status and exception handling. The instruction decoders apply the architectural pipeline offset when reading R15.
+
+## Source map
+
+- [crates/cpu-arm7tdmi/src/arm.rs](../../crates/cpu-arm7tdmi/src/arm.rs)
+- [crates/cpu-arm7tdmi/src/thumb.rs](../../crates/cpu-arm7tdmi/src/thumb.rs)
+- [crates/cpu-arm7tdmi/src/exception.rs](../../crates/cpu-arm7tdmi/src/exception.rs)
+- [crates/cpu-arm7tdmi/src/registers.rs](../../crates/cpu-arm7tdmi/src/registers.rs)
+
+## Verification
+
+```sh
+cargo test -p cpu-arm7tdmi -p system-gba -p system-nds
+```
+
+For a branch or exception change, test the saved return address, instruction set and interrupt masks on return. A correct PC alone can hide a broken status restore.
+
+## Design requirements
+
+<details>
+<summary>Original specification 04 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and [02-core-framework.md](02-core-framework.md) first.
 
 ## Objective
 
@@ -110,3 +134,5 @@ ARM7TDMI emulator bugs (they're easy to get "mostly right" and wrong in one mode
 banking table and exception-offset table as literal, commented constants cross-checked against
 the ARM7TDMI Technical Reference Manual, not derived from memory or from reading another
 emulator's source.
+
+</details>

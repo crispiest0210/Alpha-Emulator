@@ -1,8 +1,31 @@
-# Prompt 18 — Performance Optimization
+# 18 · Performance and profiling
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 17](17-testing-infrastructure.md) · [Next · 19](19-packaging-cicd-docs.md) · [Measurements](../performance.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and prompt 17 first. This prompt should be undertaken only
+## Current implementation
+
+The interpreter remains the default. The benchmark suite measures active CPU work, stationary loops, rendering and corpus programs separately. A DS self-branch can skip dispatch while device clocks still advance.
+
+## Source map
+
+- [testing/harness/benches/systems.rs](../../testing/harness/benches/systems.rs)
+- [docs/performance.md](../../docs/performance.md)
+- [xtask/src/main.rs](../../xtask/src/main.rs)
+
+## Verification
+
+```sh
+cargo xtask bench --quick --filter nds/
+```
+
+Use the paired procedure in the benchmark guide for published numbers. Compare the active workload with idle timings and confirm unchanged emulated output. Check instruction counts before attributing a faster frame to optimization.
+
+## Design requirements
+
+<details>
+<summary>Original specification 18 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and prompt 17 first. This prompt should be undertaken only
 after the relevant system(s) are already accuracy-tested and passing their suites — performance
 work on an incorrect implementation just makes the incorrect behavior faster. Do not reorder this
 ahead of correctness for any system.
@@ -16,7 +39,7 @@ approach.
 
 ## Context
 
-`00-INDEX-AND-ARCHITECTURE.md` deliberately deferred dynarec for all CPU cores to keep prompts
+[00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) deliberately deferred dynarec for all CPU cores to keep prompts
 03–05 tractable and correctness-focused. This prompt is where that deferral gets revisited with
 real data instead of speculation — NDS in particular (two CPUs, software 3D rasterization) is the
 system most likely to actually need it, but that should be *measured*, not assumed.
@@ -119,3 +142,5 @@ Resist treating "we should have a JIT" as a foregone conclusion just because oth
 projects have them — this project's own profiling data is the only valid basis for that decision
 here, and for GB/GBC in particular it's plausible the interpreter is simply fast enough on modern
 hardware that a JIT would be pure added complexity for no user-visible benefit.
+
+</details>

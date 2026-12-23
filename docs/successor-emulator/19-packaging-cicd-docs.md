@@ -1,8 +1,32 @@
-# Prompt 19 — Packaging, Release Automation, CI/CD, and Documentation
+# 19 · Builds, releases and documentation
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 18](18-performance-optimization.md) · [Setup](../../SETUP.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and prompt 01 first. This prompt matures the CI scaffold from
+## Current implementation
+
+The release workflow builds frontend-native and frontend-headless as alpha-emulator and alpha-headless. It packages Linux x86-64, macOS on Intel and Apple Silicon, and Windows x86-64. Unix archives use tar.gz and Windows uses ZIP.
+
+## Source map
+
+- [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
+- [.github/workflows/release.yml](../../.github/workflows/release.yml)
+- [.github/workflows/docs.yml](../../.github/workflows/docs.yml)
+- [xtask/src/main.rs](../../xtask/src/main.rs)
+
+## Verification
+
+```sh
+cargo doc --workspace --no-deps --document-private-items
+```
+
+Review the target matrix, installed dependencies and archive contents together. CI also checks lint, dependency rules, workspace tests, accuracy, benchmark compilation and rustdoc. Workflow definitions describe intended jobs. Check their actual results separately.
+
+## Design requirements
+
+<details>
+<summary>Original specification 19 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and prompt 01 first. This prompt matures the CI scaffold from
 prompt 01 into full release automation and establishes the documentation contributors and users
 actually need — it should be revisited/extended incrementally as new systems (11–13) land, not
 treated as a single one-time task done only at the very end.
@@ -118,3 +142,5 @@ The predecessor's documentation practice (explicit, current, unafraid to say "no
 yet") is worth explicitly praising and continuing here even though everything else about the
 predecessor's engineering is being deliberately improved upon — good documentation hygiene was
 never the problem; the problem was what the documentation was honestly describing.
+
+</details>

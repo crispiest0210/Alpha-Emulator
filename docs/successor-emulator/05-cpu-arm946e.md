@@ -1,8 +1,32 @@
-# Prompt 05 — ARM946E-S CPU Core (`cpu-arm946e`)
+# 05 · ARM946E-S
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 04](04-cpu-arm7tdmi.md) · [Next · 06](06-memory-subsystem.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md`, `02-core-framework.md`, and `04-cpu-arm7tdmi.md` first.
+## Current implementation
+
+The DS ARM9 composes the ARM7 interpreter with ARMv5TE instructions, CP15, high exception vectors and tightly coupled memory. Cache control exists. Cache contents and cache timing remain unmodeled.
+
+## Source map
+
+- [crates/cpu-arm946e/src/lib.rs](../../crates/cpu-arm946e/src/lib.rs)
+- [crates/cpu-arm946e/src/v5.rs](../../crates/cpu-arm946e/src/v5.rs)
+- [crates/cpu-arm946e/src/cp15.rs](../../crates/cpu-arm946e/src/cp15.rs)
+- [crates/cpu-arm946e/src/tcm.rs](../../crates/cpu-arm946e/src/tcm.rs)
+
+## Verification
+
+```sh
+cargo test -p cpu-arm946e -p system-nds
+```
+
+Test a fetch inside and outside the TCM mapping. When changing a shared instruction, also run ARM7 tests to protect differences in interworking and exception entry.
+
+## Design requirements
+
+<details>
+<summary>Original specification 05 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md), [02-core-framework.md](02-core-framework.md), and [04-cpu-arm7tdmi.md](04-cpu-arm7tdmi.md) first.
 This prompt builds on the ARM7TDMI implementation rather than starting from zero — do not
 reimplement ARM/THUMB decode logic from scratch.
 
@@ -104,3 +128,5 @@ able to reuse or extend these three CPU crates the same way NDS reused GBA's.
 Resist scope creep into cycle-exact cache timing here — it is a known deep rabbit hole for NDS
 emulators and functional correctness is the right bar for getting `system-nds` (prompt 13)
 bootable and accurate at the instruction/memory-visibility level first.
+
+</details>

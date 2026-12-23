@@ -1,8 +1,31 @@
-# Prompt 11 — Game Boy & Game Boy Color System Assembly (`system-gb`, `system-gbc`)
+# 11 · Game Boy and Game Boy Color
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 10](10-input-system.md) · [Next · 12](12-system-gba.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and prompts 02–10 first — this prompt assembles components
+## Current implementation
+
+GbModel selects behavior inside one machine. The CGB wrapper shares the frame loop and state version with GB. The two acid2 images match their references. Mid-line rendering and wave access timing still need finer resolution.
+
+## Source map
+
+- [crates/system-gb/src/system.rs](../../crates/system-gb/src/system.rs)
+- [crates/system-gb/src/cgb.rs](../../crates/system-gb/src/cgb.rs)
+- [crates/system-gbc/src/lib.rs](../../crates/system-gbc/src/lib.rs)
+
+## Verification
+
+```sh
+cargo test -p system-gb -p system-gbc
+```
+
+Run one fixture per model. When changing double-speed behavior, distinguish CPU-clocked OAM DMA from display time and check the remainder across a save and restore.
+
+## Design requirements
+
+<details>
+<summary>Original specification 11 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and prompts 02–10 first — this prompt assembles components
 those prompts already defined; it does not invent new subsystem behavior except where noted.
 
 ## Objective
@@ -15,7 +38,7 @@ efforts begin.
 
 ## Context
 
-Every architectural claim in `00-INDEX-AND-ARCHITECTURE.md` §1 is only proven once a real game
+Every architectural claim in [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) §1 is only proven once a real game
 boots, runs, saves, and reloads through this exact stack. Treat this prompt as the integration
 checkpoint it is — if something from prompts 02–10 doesn't fit cleanly here, that's signal to fix
 the shared layer, not to work around it locally in `system-gb`.
@@ -113,3 +136,5 @@ This is the prompt where "does this architecture actually work" gets answered fo
 time. If prompts 02–10 need small interface adjustments once real integration pressure hits here,
 that's expected and fine — make the fix at the source (the defining prompt's crate), not as a
 local workaround in `system-gb`.
+
+</details>

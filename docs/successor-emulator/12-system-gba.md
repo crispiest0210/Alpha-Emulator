@@ -1,8 +1,32 @@
-# Prompt 12 — Game Boy Advance System Assembly (`system-gba`)
+# 12 · Game Boy Advance
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 11](11-system-gb-gbc.md) · [Next · 13](13-system-nds.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md`, prompts 02–10, and prompt 11 first. Prompt 11's GB/GBC
+## Current implementation
+
+The system handles BIOS calls in ARM and Thumb, advances DMA and timers, and combines backgrounds, objects and sound. Flash and SRAM cases expose known failures. EEPROM and the cartridge clock remain open.
+
+## Source map
+
+- [crates/system-gba/src/system.rs](../../crates/system-gba/src/system.rs)
+- [crates/system-gba/src/bios.rs](../../crates/system-gba/src/bios.rs)
+- [crates/system-gba/src/cartridge.rs](../../crates/system-gba/src/cartridge.rs)
+- [crates/system-gba/src/video.rs](../../crates/system-gba/src/video.rs)
+
+## Verification
+
+```sh
+cargo test -p system-gba -p cart-common
+```
+
+For a stalled program, inspect PC, IRQ masks, VCOUNT and the handler pointer before debugging pixels. Check that VBlankIntrWait wakes for its requested source and that HBlank DMA runs only on visible lines.
+
+## Design requirements
+
+<details>
+<summary>Original specification 12 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md), prompts 02–10, and prompt 11 first. Prompt 11's GB/GBC
 implementation is the proven reference pattern for how a `System` is assembled from shared
 components — follow that pattern here, adapted for GBA's larger scope, rather than starting the
 assembly approach from scratch.
@@ -128,3 +152,5 @@ BIOS-mediated interrupt model, mixed tile/bitmap rendering). Budget real accurac
 here — this is also the system most likely to have a large number of existing community test
 ROMs to validate against, so use that leverage rather than relying on manual play-testing as the
 primary correctness signal, unlike the predecessor project's approach.
+
+</details>

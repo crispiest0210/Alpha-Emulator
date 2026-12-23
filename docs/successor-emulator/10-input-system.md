@@ -1,8 +1,33 @@
-# Prompt 10 — Input System
+# 10 · Input and controls
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 09](09-audio-architecture.md) · [Next · 11](11-system-gb-gbc.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first.
+## Current implementation
+
+The desktop translates physical keys into console buttons or interface actions. Games see the resulting input state. DS touch coordinates come from the lower screen. The headless runner accepts scripted button intervals.
+
+## Source map
+
+- [crates/frontend-core/src/input.rs](../../crates/frontend-core/src/input.rs)
+- [crates/frontend-native/src/keymap.rs](../../crates/frontend-native/src/keymap.rs)
+- [crates/system-gb/src/joypad.rs](../../crates/system-gb/src/joypad.rs)
+- [crates/system-gba/src/keypad.rs](../../crates/system-gba/src/keypad.rs)
+- [crates/system-nds/src/input.rs](../../crates/system-nds/src/input.rs)
+
+## Verification
+
+```sh
+cargo test -p frontend-core -p frontend-native
+```
+
+Test press and release, rebinding conflicts and focus changes. For touch changes, resize the window and check both corners and a point outside the lower screen. See the setup guide for default keys.
+
+## Design requirements
+
+<details>
+<summary>Original specification 10 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) and [02-core-framework.md](02-core-framework.md) first.
 
 ## Objective
 
@@ -123,3 +148,5 @@ Default keybind choices should look to common conventions already validated by t
 project's default layout (WASD d-pad, Space/R for A/B, etc.) as a reasonable starting point for
 user familiarity, but that's a product/UX choice for prompt 14 to finalize, not an architectural
 constraint of this prompt.
+
+</details>

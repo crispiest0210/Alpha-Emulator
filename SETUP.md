@@ -1,225 +1,130 @@
-# Setup
+# Install and run Alpha
 
-[Build and run](#get-playing) · [Controls](#controls) · [Save locations](#where-your-files-go) · [Troubleshooting](#when-something-goes-wrong)
+[Overview](README.md) · [Controls](#controls) · [Save recovery](#save-recovery) · [Headless runner](#headless-runner) · [Troubleshooting](#troubleshooting)
 
-## What you need
+## Requirements
 
-- **A Rust toolchain**, installed with [rustup](https://rustup.rs). Nothing else — the exact
-  compiler version is pinned in `rust-toolchain.toml` and rustup picks it up on its own. Do not
-  install a specific version by hand and do not override it.
-- **On Linux only**, two sets of development headers. See [Linux](#linux) below; `cargo xtask setup`
-  will tell you exactly which and print the command.
-- **A ROM file you own.** None are included here and none ever will be — see
-  [Where ROMs come from](#where-roms-come-from).
+Install [rustup](https://rustup.rs/), Git and a native linker. The repository selects Rust 1.97.1 through [rust-toolchain.toml](rust-toolchain.toml). The first build needs network access to download dependencies.
 
-## Get playing
+| Platform | Build requirements |
+|---|---|
+| macOS | Xcode Command Line Tools. Run `xcode-select --install` if the linker is missing. |
+| Windows | MSVC Rust toolchain and Visual Studio C++ Build Tools with a Windows SDK. |
+| Linux | `pkg-config`, ALSA development headers and an X11 or Wayland development environment. |
+
+### Linux packages
+
+Choose the command for your distribution. These include headers for both window systems.
+
+```sh
+# Debian or Ubuntu
+sudo apt install libasound2-dev pkg-config libx11-dev libxkbcommon-dev libwayland-dev
+
+# Fedora or RHEL
+sudo dnf install alsa-lib-devel pkgconf-pkg-config libX11-devel libxkbcommon-devel wayland-devel
+
+# Arch
+sudo pacman -S alsa-lib pkgconf libx11 libxkbcommon wayland
+```
+
+## First launch
 
 ```sh
 git clone https://github.com/crispiest0210/Alpha-Emulator.git
 cd Alpha-Emulator
-
-cargo xtask setup                          # checks your machine, prints anything missing
-cargo xtask dev -- ~/roms/mygame.gba       # build, then open that cartridge
-```
-
-`cargo xtask setup` prints one `ok` line per requirement and finishes with
-`All required dependencies present.` If something is missing it prints the exact `apt`, `dnf`, or
-`pacman` command for your system and stops. It never downloads anything into the repository.
-
-It also lists a few optional developer tools as `absent`. Those are for working on the emulator,
-not for playing — you can ignore them.
-
-**The first build takes a few minutes** — it is compiling a GPU stack and an audio stack from
-source. Later builds take seconds.
-
-Leave off the ROM path to open the application with no cartridge:
-
-```sh
+cargo xtask setup
 cargo xtask dev
 ```
 
-Then drag a ROM onto the window, or paste its path into the library panel's import box. Either way
-it is added to your library and starts playing.
+The setup check reports missing packages and optional tools. You can play without the optional developer utilities. Drop a cartridge into the window or supply its path at launch.
 
-For the optimized desktop build, run `cargo run --release -p frontend-native -- ~/roms/mygame.gba`.
-Use `--data-dir /tmp/alpha-scratch` before the ROM path to isolate test saves and settings.
-Compare unpaced frame times using the [benchmark guide](docs/performance.md).
+```sh
+cargo run --release -p frontend-native -- "path/to/my game.gba"
+```
 
-## Which files work
+For an isolated library, add `--data-dir` before the cartridge path. Use a fresh folder that you can keep if you want to retain progress.
 
-| Extension | System | State |
-|---|---|---|
-| `.gb` | Game Boy | Fully playable |
-| `.gbc` | Game Boy Color | Fully playable |
-| `.gba` | Game Boy Advance | Playable — with two gaps worth knowing about |
-| `.nds` | Nintendo DS | **Partial** — see below |
+```sh
+cargo run -p frontend-native -- --data-dir ./alpha-test "path/to/game.nds"
+```
 
-Game Boy Advance games play at full speed with picture, sound (direct sound and all four PSG
-channels), input, and saves. Two things are missing. **EEPROM saves are not emulated**: a cartridge
-that uses EEPROM is reported as having no save chip. SRAM and FLASH saves work. And there is **no
-cartridge clock**, so a game with a real-time clock will say its internal battery has run dry and
-carry on — which is exactly what a real cartridge with a flat battery does, so nothing is broken,
-but time-of-day events never happen.
+### Cartridge formats
 
-Nintendo DS support is real but newer: games boot, both screens draw in 2D and 3D, sound plays, and
-saves work. It is held to a lower accuracy bar than the other three and some games will misbehave.
-`README.md` lists exactly what is and is not implemented.
+Use an uncompressed `.gb`, `.gbc`, `.gba` or `.nds` file from a cartridge you own or licensed homebrew. The [platform selector](crates/frontend-core/src/platform.rs) uses the file extension. Both frontends can start without a BIOS. The desktop command accepts a cartridge path and `--data-dir`. It has no BIOS selection flag.
+
+Check [compatibility](README.md#compatibility) before relying on in-game saves. GBA EEPROM is unsupported, and some Flash and SRAM tests still fail. GBA and DS games that require a cartridge or system clock may behave differently.
 
 ## Controls
 
-| Key | Action |
+| Default key | Action |
 |---|---|
-| `W` `A` `S` `D` | D-pad |
-| `Space` / `R` | A / B |
-| `T` / `G` / `Q` / `E` | X / Y / L / R (GBA and DS) |
-| `Enter` / `Left Shift` | Start / Select |
-| `P` | Pause |
-| `Tab` (held) | Fast-forward |
-| `Backspace` (held) | Rewind |
-| `F1` | Show the HUD |
-| `F2` / `F3` | Quicksave / quickload |
-| `F9` | Debugger panel |
-| `F11` / `F12` | Fullscreen / screenshot |
-| `Escape` | Reset |
+| W / A / S / D | Up / left / down / right |
+| Space / R | A / B |
+| Q / E | L / R on GBA and DS |
+| T / G | X / Y on DS |
+| Enter / Left Shift | Start / Select |
+| P | Pause or resume |
+| Hold Tab | Fast-forward |
+| Hold Backspace | Rewind when enabled |
+| F1 | Toggle the HUD |
+| F2 / F3 | Save / load the quick slot |
+| F9 | Toggle the debugger |
+| F11 / F12 | Toggle fullscreen / capture a screenshot |
+| Escape | Reset the emulated machine |
 
-All rebindable in the **Keys** panel. Bindings follow physical key *positions*, so a non-QWERTY
-layout puts them under the same fingers rather than under the same letters.
+The **Keys** panel changes bindings. Keys follow physical positions, so printed letters may differ on non-QWERTY layouts. Click or drag on the lower DS screen for touch input.
 
-On the DS, the bottom screen is the touchscreen — click and drag on it with the mouse.
+## Files and settings
 
-## Where your files go
+Read the data and configuration paths in the desktop startup log. With `--data-dir ./alpha-test`, the [path resolver](crates/library/src/paths.rs) uses these locations under `alpha-test`.
 
-Saves, save states, settings, and the library index are written to the standard per-user
-application-data directory for your OS. The exact paths are printed in the first two lines of
-output when the application starts.
-
-To keep everything somewhere else — useful for trying a build without touching your real library:
-
-```sh
-cargo run -p frontend-native -- --data-dir /tmp/scratch ~/roms/mygame.gba
-```
-
-Settings and keybindings are plain TOML and safe to edit by hand.
-
-A game's battery save is `<rom name>.<platform>.sav` in the saves directory — `Zelda.gbc.sav`,
-`Metroid.gba.sav` — and its save states are in `states/<rom name>.<platform>/`. The platform is
-`gb`, `gbc`, `gba` or `nds`, and it is there so that `Game.gb` and `Game.gba` get a save each
-instead of sharing one. Names keep accented and non-Latin characters; only characters some
-filesystem rejects (`/ \ : * ? " < > |`) become `_`. The save is written a couple of seconds after
-the game saves and again when you close it — including while the debugger is stepping. Every write
-goes through a temporary file that is synced before it replaces the real one, so a crash or a power
-cut leaves either the old save or the new one, never a truncated file.
-
-If a `.sav` is there but cannot be restored — the wrong size for the cartridge, or unreadable — it
-is **moved aside, not overwritten**: renamed to `<rom name>.<platform>.sav.bak` (or `.sav.bak.1`, `.bak.2`, …
-if a backup already exists), and the error message names where it went. The game then starts with
-blank save memory and writes new progress to the original name. To go back to the old file, close
-the game and rename the backup. If the file cannot even be moved, nothing is written to that path
-for the rest of the session.
-
-**Saves from before the platform was part of the name** (`<rom name>.sav`, `states/<rom name>/`)
-are moved to the new name automatically, at startup or when the ROM is imported — but only when
-exactly one game in your library could own them. If you have both `Game.gb` and `Game.gba`, the old
-`Game.sav` is left exactly where it was, and the app tells you its path: rename it to
-`Game.gb.sav` or `Game.gba.sav` yourself, whichever game it belongs to. Old files are never
-deleted, and never moved over a save that already exists at the new name.
-
-## Per-OS notes
-
-### macOS
-
-Nothing to install. The frameworks the window, GPU, and audio need ship with the OS. Xcode Command
-Line Tools are needed for the linker; rustup prompts for them if they are missing.
-
-### Windows
-
-Nothing to install beyond the MSVC toolchain, which rustup sets up as part of the default
-`x86_64-pc-windows-msvc` target. No MSYS2 and no vcpkg — the graphics and audio backends bind to
-system DLLs directly.
-
-### Linux
-
-Two groups of development headers, because two crates link against system libraries:
-
-| What | Why |
+| Relative path | Contents |
 |---|---|
-| ALSA development headers | audio output |
-| X11 **or** Wayland client headers | creating the window |
+| `config/config.toml` | Key bindings, presentation, audio, speed and rewind preferences |
+| `data/library.sqlite3` | Library index and state metadata |
+| `data/saves/Game.gba.sav` | In-game battery save for `Game.gba` |
+| `data/states/Game.gba/` | Quick slots and named snapshots with the `.ast` extension |
+| `data/screenshots/` | Captured frames |
 
-`pkg-config` is required too — that is how the build finds both.
+Close Alpha before editing or restoring files. Back up both directories before switching builds. A battery save stores progress written by the game. A snapshot stores the emulated machine at one instant and depends on the system's state version.
 
-```sh
-# Debian / Ubuntu
-sudo apt install libasound2-dev pkg-config
-sudo apt install libx11-dev libxkbcommon-dev libwayland-dev
+## Save recovery
 
-# Fedora / RHEL
-sudo dnf install alsa-lib-devel pkgconf-pkg-config
-sudo dnf install libX11-devel libxkbcommon-devel wayland-devel
+1. Close Alpha and copy the entire saves directory to a safe location.
+2. Check the platform suffix and the data directory used at launch. `Game.gb` and `Game.gba` have separate saves.
+3. If a save could not load, look for `.sav.bak` or a numbered backup. Alpha moves the unreadable file aside when possible. If moving it fails, writes to that path stop for the session.
+4. Preserve any newer save before copying a compatible backup to the original `.sav` name. Reopen the same cartridge and check progress.
 
-# Arch
-sudo pacman -S alsa-lib pkgconf
-sudo pacman -S libx11 libxkbcommon wayland
-```
+Older names without a platform suffix migrate automatically only when ownership is unambiguous and the destination is free. If two systems share a title, identify the correct cartridge before renaming an old file.
 
-X11 **or** Wayland is enough. `winit` uses whichever your session is running.
+An incompatible `.ast` requires a matching build. Use that build to make an in-game save where the cartridge supports it. Renaming a snapshot to `.sav` cannot convert its contents.
 
-These are the same commands `cargo xtask setup` prints and the same packages CI installs. If you
-change one, change all three: `xtask/src/main.rs`, this file, and `.github/workflows/ci.yml`.
+## Headless runner
 
-## Where ROMs come from
-
-**Yours.** Dump the cartridges you own, or use freely-licensed homebrew. This repository contains no
-commercial ROM, references none, and fetches none, and that is a hard constraint rather than a
-current state of affairs.
-
-### Boot ROMs and BIOS images
-
-You do not need one. Every system here starts from the documented post-boot register and memory
-state, worked out from community hardware research rather than from any copyrighted image. Supply a
-real boot ROM and it will be used instead; leave it out and everything still runs.
-
-**None is included here and none will be** — their licensing status is not something this project is
-willing to assume is clear.
-
-## When something goes wrong
-
-**`cargo xtask setup` says a package is missing that I have installed.**
-It asks `pkg-config`, so the *development* package — headers and a `.pc` file — has to be installed,
-not just the runtime library. Debian-family distributions suffix those `-dev`; Fedora uses `-devel`.
-
-**The build fails linking ALSA on a machine with no sound card.**
-The headers are needed regardless, because the audio backend is compiled in either way. Install
-`libasound2-dev` or your distribution's equivalent; you do not need working audio hardware.
-
-**macOS or Windows warns that the application is unsigned.**
-Expected. Nothing here is code-signed or notarised. It is not a sign the build is damaged.
-
-**A game runs but looks or sounds wrong.**
-Check `README.md`'s status tables first — several behaviours are knowingly unimplemented and each is
-listed there rather than left for you to discover. Nintendo DS games in particular are held to a
-lower bar than the rest.
-
-**Something else.**
-`cargo xtask lint` runs exactly what CI runs. A green local lint with a red CI job means the
-difference is environmental rather than in your change.
-
-## For contributors
-
-Everything above is enough to play. To work on the emulator:
+Run these commands from the repository root after [fetching the corpus](CONTRIBUTING.md#accuracy-suite).
 
 ```sh
-cargo xtask test              # unit tests
-cargo xtask lint              # exactly what CI runs — do this before opening a PR
-cargo xtask fetch-test-roms   # the accuracy corpus; never committed, gitignored
-cargo xtask test --accuracy   # the accuracy suite, once the corpus is fetched
-cargo xtask bench             # performance measurements
+cargo run -p frontend-headless -- run testing/test-roms/gb/dmg-acid2.gb --frames 60 --save-frame frame.png --save-state frame.ast
+cargo run -p frontend-headless -- run testing/test-roms/gb/dmg-acid2.gb --state frame.ast --frames 1
 ```
 
-Without the fetch, the accuracy tests skip cleanly rather than failing, so a plain
-`cargo xtask test` works on a fresh clone with no network. The fetch itself needs `curl`, and
-`unzip` for the one ROM its upstream publishes only inside a release archive; both ship with macOS
-and every Linux distribution worth supporting.
+Both commands produced `17a0f9970ac4d084` in the December 2026 check. For interactive programs, repeat `--press start@30` and `--press a@60:5` to hold Start for the default ten frames and A for five. Use `--trace-every 60` for periodic diagnostics. Run `cargo run -p frontend-headless -- run --help` for the complete option list.
 
-Read `CONTRIBUTING.md` for the conventions and `AGENTS.md` for the architecture and the reasoning
-behind it.
+### Inspect and compare cartridges
+
+```sh
+cargo run -p frontend-headless -- identify testing/test-roms/gb/dmg-acid2.gb
+cargo run -p frontend-headless -- check-determinism testing/test-roms/gb/dmg-acid2.gb --frames 60
+```
+
+The first command reports the library identity. The second compares final framebuffer hashes from two runs. Matching pictures do not establish that audio, timing or every byte of state agrees.
+
+## Troubleshooting
+
+| Symptom | First check |
+|---|---|
+| Build cannot find a system package | Run `cargo xtask setup` and check the development headers for your distribution. |
+| A key produces an unexpected action | Check the physical binding in **Keys** and whether the debugger is paused. |
+| Playback stutters | Try the release build at normal speed with rewind disabled. Compare a headless run to isolate desktop overhead. |
+| A game opens with missing progress | Verify the cartridge, platform suffix and data directory before saving again. |
+| A graphical error repeats | Capture the frame and a matching state. Follow the [bug report guide](CONTRIBUTING.md#reporting-a-bug). |

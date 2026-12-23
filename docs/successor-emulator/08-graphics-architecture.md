@@ -1,8 +1,32 @@
-# Prompt 08 — Graphics Architecture (`ppu-tile2d` + per-system PPU/GPU backends)
+# 08 · Graphics and composition
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 07](07-scheduler-timing.md) · [Next · 09](09-audio-architecture.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md`, `02-core-framework.md`, and `07-scheduler-timing.md` first.
+## Current implementation
+
+The shared renderer decodes visible tile runs and keeps indexed pixels until palette resolution. GBA windows filter candidates before priority resolution. DS rasterization reuses shading for identical span attributes while depth testing and blending remain per pixel.
+
+## Source map
+
+- [crates/ppu-tile2d/src/compositor.rs](../../crates/ppu-tile2d/src/compositor.rs)
+- [crates/system-gb/src/ppu.rs](../../crates/system-gb/src/ppu.rs)
+- [crates/system-gba/src/compositor.rs](../../crates/system-gba/src/compositor.rs)
+- [crates/system-nds/src/gpu3d/render.rs](../../crates/system-nds/src/gpu3d/render.rs)
+
+## Verification
+
+```sh
+cargo test -p ppu-tile2d -p system-gb -p system-gba -p system-nds
+```
+
+Use distinct foreground, lower layer and backdrop colors. Compare partially clipped tiles, mixed sprite depths and transparent pixels. Include a textured gradient beside a constant span to exercise both 3D paths.
+
+## Design requirements
+
+<details>
+<summary>Original specification 08 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md), [02-core-framework.md](02-core-framework.md), and [07-scheduler-timing.md](07-scheduler-timing.md) first.
 
 ## Objective
 
@@ -114,3 +138,5 @@ separate 3D core module.
 dmg-acid2 (or the current de facto standard pixel-accuracy test ROM for DMG PPU behavior) is the
 right bar for "is this PPU actually correct" versus "looks plausible in casual play-testing" —
 insist on it before calling GB PPU work done.
+
+</details>

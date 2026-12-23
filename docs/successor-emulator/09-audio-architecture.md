@@ -1,8 +1,33 @@
-# Prompt 09 — Audio Architecture (`apu-shared` + output pipeline)
+# 09 · Audio pipeline
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 08](08-graphics-architecture.md) · [Next · 10](10-input-system.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md`, `02-core-framework.md`, and `07-scheduler-timing.md` first.
+## Current implementation
+
+GB and GBA share channel primitives. Their register semantics and mixers live with each machine. GBA combines PSG with direct sound. DS samples come from its own sound hardware. The desktop callback consumes buffered samples.
+
+## Source map
+
+- [crates/apu-shared/src/channels.rs](../../crates/apu-shared/src/channels.rs)
+- [crates/system-gb/src/apu.rs](../../crates/system-gb/src/apu.rs)
+- [crates/system-gba/src/psg.rs](../../crates/system-gba/src/psg.rs)
+- [crates/system-nds/src/apu.rs](../../crates/system-nds/src/apu.rs)
+- [crates/frontend-core/src/audio.rs](../../crates/frontend-core/src/audio.rs)
+
+## Verification
+
+```sh
+cargo test -p apu-shared -p system-gb -p system-gba -p system-nds
+```
+
+Compare sample counts and output hashes before listening through the desktop app. Run DMG and CGB sound suites together because several power and wave RAM rules differ by model.
+
+## Design requirements
+
+<details>
+<summary>Original specification 09 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md), [02-core-framework.md](02-core-framework.md), and [07-scheduler-timing.md](07-scheduler-timing.md) first.
 
 ## Objective
 
@@ -127,3 +152,5 @@ directly in `system-nds`.
 Audio underrun is the failure mode most likely to make the whole project feel unpolished even
 when CPU/PPU accuracy is excellent — do not treat the ring-buffer/resampler work as a minor
 plumbing detail relative to APU register accuracy; both matter for the end result.
+
+</details>

@@ -1,8 +1,32 @@
-# Prompt 16 — Save-State Framework (`savestate`)
+# 16 · Snapshots and rewind
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 15](15-debugging-framework.md) · [Next · 17](17-testing-infrastructure.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md` (especially §1 lesson 1 and §4) and prompt 02 first. This
+## Current implementation
+
+The container starts with ALPHAST1, a length-prefixed system identifier and a little-endian u32 version, followed by the payload. GB and GBC use v5, GBA v7 and DS v6. Rewind stores periodic full snapshots.
+
+## Source map
+
+- [crates/savestate/src/lib.rs](../../crates/savestate/src/lib.rs)
+- [crates/savestate/src/rewind.rs](../../crates/savestate/src/rewind.rs)
+- [crates/frontend-core/src/emulation.rs](../../crates/frontend-core/src/emulation.rs)
+- [crates/library/src/paths.rs](../../crates/library/src/paths.rs)
+
+## Verification
+
+```sh
+cargo test -p savestate -p frontend-core
+```
+
+Round-trip a state mid-transfer, then compare subsequent frames and audio. Check that a wrong system or version leaves the live session intact. Disable rewind by removing the buffer because a capacity of zero clamps to one.
+
+## Design requirements
+
+<details>
+<summary>Original specification 16 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md) (especially §1 lesson 1 and §4) and prompt 02 first. This
 prompt should land early relative to prompts 03–13 in practice — those prompts assume the
 `Savable` trait already exists — but is documented here, in sequence with the other cross-cutting
 topics, for narrative clarity. Coordinate actual implementation ordering with prompt 02 (the
@@ -143,3 +167,5 @@ actual, documented failure history. Do not treat it as boilerplate infrastructur
 round-trip determinism test described above is the concrete, checkable proof that this project
 does not repeat that specific bug class, and it should be one of the first things a reviewer
 looks for when evaluating whether this prompt (and, transitively, prompts 11–13) is actually done.
+
+</details>

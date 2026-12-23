@@ -1,8 +1,32 @@
-# Prompt 13 — Nintendo DS System Assembly (`system-nds`)
+# 13 · Nintendo DS
 
 [Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 12](12-system-gba.md) · [Next · 14](14-frontend-ui.md)
 
-Read `00-INDEX-AND-ARCHITECTURE.md`, prompts 02–10, and prompts 11–12 first. This is the largest
+## Current implementation
+
+ARM9 runs at twice the ARM7 clock. Interleaving uses 32 system cycles. A stationary pair may skip CPU dispatch until the next device boundary. A running peer, pending wake source or armed watchpoint keeps ordinary execution available.
+
+## Source map
+
+- [crates/system-nds/src/system.rs](../../crates/system-nds/src/system.rs)
+- [crates/system-nds/src/ipc.rs](../../crates/system-nds/src/ipc.rs)
+- [crates/system-nds/src/save.rs](../../crates/system-nds/src/save.rs)
+- [crates/system-nds/src/gpu3d/render.rs](../../crates/system-nds/src/gpu3d/render.rs)
+
+## Verification
+
+```sh
+cargo test -p system-nds
+```
+
+Compare saved state against watched execution. Include IPC, code rewritten by the other CPU and uneven cycle budgets. Homebrew coverage and one retail boot are limited evidence. Wi-Fi and the RTC remain absent.
+
+## Design requirements
+
+<details>
+<summary>Original specification 13 · design rationale and acceptance criteria</summary>
+
+Read [00-INDEX-AND-ARCHITECTURE.md](00-INDEX-AND-ARCHITECTURE.md), prompts 02–10, and prompts 11–12 first. This is the largest
 and most complex system in the project; do not start it until GBA (prompt 12) is stable and
 accuracy-tested, since NDS reuses substantial GBA-adjacent infrastructure and its own bring-up
 will be significantly easier once that foundation is proven.
@@ -141,3 +165,5 @@ This prompt is intentionally the least "finish this to 100% parity" of the four 
 Be explicit in code comments and any status documentation about what's implemented, what's
 approximate, and what's unimplemented — an honest partial NDS implementation is far more useful
 to future contributors than one that silently claims more completeness than it has.
+
+</details>
