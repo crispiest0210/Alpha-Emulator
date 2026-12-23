@@ -1513,3 +1513,49 @@ fn the_geometry_fifo_raises_its_interrupt_while_its_condition_holds() {
         0
     );
 }
+
+#[test]
+fn idle_quantum_matches_watched_execution_in_both_instruction_sets() {
+    for thumb in [false, true] {
+        let mut fast = idle();
+        let mut slow = idle();
+        for nds in [&mut fast, &mut slow] {
+            if thumb {
+                nds.bus.write16(Core::Arm9, 0x0200_0000, 0xE7FE);
+                nds.bus.write16(Core::Arm7, 0x0380_0000, 0xE7FE);
+                nds.arm9.core.branch_exchange(0x0200_0001);
+                nds.arm7.branch_exchange(0x0380_0001);
+            }
+        }
+        slow.bus.watch.set_armed(true);
+        assert!(fast.skip_idle_pair(0));
+        assert!(!slow.skip_idle_pair(1));
+        for cycles in [1, 2, 31, 32, 33, 800, 1234] {
+            fast.run_cores(cycles);
+            slow.run_cores(cycles);
+            assert_eq!(
+                (fast.arm9_debt, fast.arm7_debt),
+                (slow.arm9_debt, slow.arm7_debt)
+            );
+        }
+        assert!(slow.bus.watch.drain().count() > 0);
+        slow.bus.watch.set_armed(false);
+        assert_eq!(fast.save_state(), slow.save_state());
+    }
+}
+
+#[test]
+fn idle_detection_rechecks_ram_and_interrupts_before_skipping() {
+    let mut nds = idle();
+    nds.run_cores(32);
+    nds.bus.write32(Core::Arm7, 0x0200_0000, 0xE3A0_002A);
+    assert!(!nds.skip_idle_pair(32));
+    nds.run_cores(3);
+    assert_eq!(nds.arm9().reg(0), 42);
+    let mut nds = idle();
+    nds.bus.halted = [true; 2];
+    assert!(nds.skip_idle_pair(32));
+    nds.bus.write32(Core::Arm7, 0x0400_0210, 1);
+    nds.bus.irq[Core::Arm7 as usize].raise(1);
+    assert!(!nds.skip_idle_pair(32));
+}

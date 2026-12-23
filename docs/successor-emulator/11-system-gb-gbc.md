@@ -1,5 +1,7 @@
 # Prompt 11 — Game Boy & Game Boy Color System Assembly (`system-gb`, `system-gbc`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 10](10-input-system.md) · [Next · 12](12-system-gba.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and prompts 02–10 first — this prompt assembles components
 those prompts already defined; it does not invent new subsystem behavior except where noted.
 

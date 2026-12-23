@@ -1,5 +1,7 @@
 # Prompt 01 — Repository Bootstrap
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Next · 02](02-core-framework.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` first. All tech-stack and workspace-layout decisions there
 are final; this prompt implements the skeleton, it does not re-decide the stack.
 

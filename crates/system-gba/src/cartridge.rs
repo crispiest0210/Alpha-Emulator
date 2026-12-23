@@ -84,6 +84,16 @@ impl Cartridge {
             save.write_byte(addr & 0xFFFF, value);
         }
     }
+
+    /// Aligned bus accesses cannot straddle a 32 MiB window. At the
+    /// image boundary retain the floating-bus rule for each missing byte.
+    pub(crate) fn read_rom_bytes<const N: usize>(&self, addr: u32) -> [u8; N] {
+        let offset = (addr & 0x01FF_FFFF) as usize;
+        if let Some(bytes) = self.rom.get(offset..offset + N) {
+            return bytes.try_into().expect("exact width");
+        }
+        std::array::from_fn(|i| self.read_rom(addr + i as u32))
+    }
 }
 
 /// Guess the save chip by looking for the manufacturer library's signature in the ROM.

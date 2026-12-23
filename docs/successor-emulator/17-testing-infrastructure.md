@@ -1,5 +1,7 @@
 # Prompt 17 — Testing Infrastructure (`testing/harness`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 16](16-savestate-framework.md) · [Next · 18](18-performance-optimization.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` first. Prompts 03–13 all reference this harness as their
 acceptance-testing mechanism; this prompt should land early enough (in practice, alongside or
 just after prompt 02) that those prompts can use it rather than each inventing an ad hoc local

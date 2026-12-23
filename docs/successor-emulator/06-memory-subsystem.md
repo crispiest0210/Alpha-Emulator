@@ -1,5 +1,7 @@
 # Prompt 06 — Memory Subsystem
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 05](05-cpu-arm946e.md) · [Next · 07](07-scheduler-timing.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first.
 
 ## Objective

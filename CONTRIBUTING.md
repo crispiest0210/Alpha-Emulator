@@ -100,6 +100,12 @@ The same rule is why `frontend-core` owns the library *integration* (`catalog`) 
 owns the `rusqlite::Connection`: the emulation thread reports facts — a state file was written, at
 this path, at this frame — and never waits on a lock, because it has a 16.7 ms deadline.
 
+## Performance changes
+
+Use the [paired benchmark procedure](docs/performance.md). Keep the workload identical on both
+builds. Include an active control for idle-loop changes and compare the resulting state with the
+ordinary interpreter. Exercise watchpoints, interrupts and memory boundaries before reporting gains.
+
 ## Testing
 
 - Unit tests live next to the code, run with `cargo xtask test`.

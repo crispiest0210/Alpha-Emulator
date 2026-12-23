@@ -1,5 +1,7 @@
 # Prompt 19 — Packaging, Release Automation, CI/CD, and Documentation
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 18](18-performance-optimization.md) · [Setup](../../SETUP.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and prompt 01 first. This prompt matures the CI scaffold from
 prompt 01 into full release automation and establishes the documentation contributors and users
 actually need — it should be revisited/extended incrementally as new systems (11–13) land, not

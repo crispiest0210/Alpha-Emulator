@@ -388,6 +388,7 @@ impl NdsBus {
         }
     }
 
+    #[inline]
     fn read16(&mut self, core: Core, addr: u32) -> u16 {
         // RAM first, and in one go. This is the common case by a very large margin — every
         // instruction fetch lands here — and composing it from byte reads measured as the
@@ -445,6 +446,7 @@ impl NdsBus {
         self.write8(core, addr + 1, high);
     }
 
+    #[inline]
     fn read32(&mut self, core: Core, addr: u32) -> u32 {
         if let Some(value) = self.memory_read_wide(core, addr, 4) {
             return value;
@@ -1136,6 +1138,61 @@ impl NdsSystem {
         }
     }
 
+    /// No devices advance inside a quantum. Only skip interleaving if BOTH
+    /// cores are stationary, since a running peer can rewrite code or issue
+    /// an IPC interrupt. Recheck after every device update, including DMA.
+    fn idle_debt(&self, core: Core, cycles: i64, debt: i64) -> Option<i64> {
+        let irq = &self.bus.irq[core as usize];
+        if debt < 0 || irq.active() != 0 {
+            return None;
+        }
+        if self.bus.halted[core as usize] {
+            return Some((debt - cycles).max(0));
+        }
+        let cpu = match core {
+            Core::Arm9 => &self.arm9.core,
+            Core::Arm7 => &self.arm7,
+        };
+        let pc = cpu.regs.pc();
+        if cpu.is_halted()
+            || cpu.irq_line()
+            || cpu.fiq_line()
+            || self.at_bios_entry(core)
+            || !matches!(pc >> 24, 2 | 3)
+            || (core == Core::Arm9
+                && (self.arm9.itcm.responds_to_read(pc) || self.arm9.dtcm.responds_to_read(pc)))
+        {
+            return None;
+        }
+        // Unconditional B . has no link, flags or data accesses. Each
+        // iteration costs three cycles, including the pipeline refill.
+        let (width, branch) = if cpu.is_thumb() {
+            (2, 0xE7FE)
+        } else {
+            (4, 0xEAFF_FFFE)
+        };
+        if !pc.is_multiple_of(width) || self.bus.memory_read_wide(core, pc, width) != Some(branch) {
+            return None;
+        }
+        let left = debt - cycles;
+        Some(if left < 0 { left.rem_euclid(3) } else { left })
+    }
+
+    fn skip_idle_pair(&mut self, cycles: u32) -> bool {
+        if self.bus.watch.is_armed() {
+            return false;
+        }
+        let Some(nine) = self.idle_debt(Core::Arm9, i64::from(cycles) * 2, self.arm9_debt) else {
+            return false;
+        };
+        let Some(seven) = self.idle_debt(Core::Arm7, i64::from(cycles), self.arm7_debt) else {
+            return false;
+        };
+        self.arm9_debt = nine;
+        self.arm7_debt = seven;
+        true
+    }
+
     /// Run both cores for `cycles` system cycles, alternating between them in short slices.
     ///
     /// The ARM9 runs at twice the clock, and both carry a debt so an instruction that overruns
@@ -1156,17 +1213,18 @@ impl NdsSystem {
     /// lets a line be drawn from registers written part-way through it. All it changes is the
     /// order in which the two cores' cycles are spent inside a boundary they both already sit in.
     fn run_cores(&mut self, cycles: u32) {
-        let mut remaining = cycles;
-        loop {
-            let slice = remaining.min(INTERLEAVE);
-            self.run_arm9(slice);
-            self.run_arm7(slice);
-            remaining -= slice;
-            if remaining == 0 {
-                break;
+        if !self.skip_idle_pair(cycles) {
+            let mut remaining = cycles;
+            loop {
+                let slice = remaining.min(INTERLEAVE);
+                self.run_arm9(slice);
+                self.run_arm7(slice);
+                remaining -= slice;
+                if remaining == 0 {
+                    break;
+                }
             }
         }
-
         let irq9 = self.bus.timers[Core::Arm9 as usize].step(cycles);
         let irq7 = self.bus.timers[Core::Arm7 as usize].step(cycles);
         // The sound hardware fetches its own sample data, so it needs memory — borrowed as a

@@ -99,10 +99,9 @@
 //!   measured outside this file, is about 5x. Prompt 18's stated GBA target is full speed
 //!   *including* 2x and 4x fast-forward; 5x clears 4x, but only just. This is the one system where
 //!   the answer would change if the workload grew, so re-ask it before adding per-instruction work.
-//! - **NDS: deferred, with nothing to measure.** Prompt 18 expects this to be the case that actually
-//!   needs help — two CPUs and a software 3D rasteriser — and prompt 13 has not been started. The
-//!   decision is not "no", it is "not yet measurable", and it must not be inherited from the two
-//!   above.
+//! - **NDS: open.** Measure both interpreters with `nds/active`. The idle and display
+//!   workloads end in stationary loops and can skip dispatch completely. See
+//!   `docs/performance.md` for current timings and the separate 3D benchmark.
 //!
 //! ## The watchpoint recorder is not free, and is kept anyway
 //!
@@ -138,9 +137,7 @@
 //!
 //! ## What has been optimised, and what has not
 //!
-//! Prompt 18 requires every optimisation to be justified by a before/after benchmark, and the
-//! corollary is that an optimisation with no problem behind it should not be written. Two have had
-//! a measured problem behind them, both found with a profiler rather than guessed at:
+//! Earlier measurements below predate the current paired results in `docs/performance.md`.
 //!
 //! - **The DS bus composing every wide access out of byte accesses** — a frame dropped from 15.2 ms
 //!   to 5.28 ms, a 65% reduction.
@@ -468,7 +465,7 @@ fn gba_frames(c: &mut Criterion) {
 ///
 /// Prompt 18 expects this to be the first system in the project that actually needs optimising,
 /// and says the dynarec decision for it must be measured rather than inherited from the two
-/// already made. This is that measurement's starting point — with no 3D core yet, so it is the
+/// already made. This is that measurement's starting point — with 3D measured separately, so it is the
 /// floor rather than the answer.
 ///
 /// **Read these against `gba/spin` from the same run, not against the numbers in `README.md`.**
@@ -477,7 +474,19 @@ fn gba_frames(c: &mut Criterion) {
 /// nothing of the kind — the untouched GBA case had moved by the same proportion.
 fn nds_frames(c: &mut Criterion) {
     let mut group = c.benchmark_group("nds");
-    for (name, rom) in [("idle", nds_idle_rom()), ("rendering", nds_rendering_rom())] {
+    // Keep an active control alongside both stationary loops. Each CPU
+    // increments r2 and branches back, so every iteration changes state.
+    let mut active = nds_rendering_rom();
+    for offset in [0x4020, 0x6000] {
+        active[offset..offset + 4].copy_from_slice(&0xE282_2001u32.to_le_bytes());
+        active[offset + 4..offset + 8].copy_from_slice(&0xEAFF_FFFDu32.to_le_bytes());
+    }
+    active[0x3C..0x40].copy_from_slice(&8u32.to_le_bytes());
+    for (name, rom) in [
+        ("idle", nds_idle_rom()),
+        ("rendering", nds_rendering_rom()),
+        ("active", active),
+    ] {
         bench_frame(&mut group, name, move || {
             let mut nds = system_nds::NdsSystem::default();
             nds.load_cartridge(&rom).expect("a hand-built cartridge");

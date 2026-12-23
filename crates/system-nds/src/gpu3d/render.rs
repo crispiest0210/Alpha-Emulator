@@ -282,9 +282,20 @@ fn draw_span(
     let polygon_alpha = if alpha == 0 { 31 } else { alpha };
     let translucent = polygon_alpha < 31;
 
+    // Equal premultiplied endpoints make interpolation exactly constant.
+    // Compare before rounding to avoid flattening perspective gradients.
+    // VRAM is immutable during a span, so even a texture sample is reusable.
+    let flat = left.attributes.inv_w == right.attributes.inv_w
+        && left.attributes.color == right.attributes.color
+        && left.attributes.texcoord == right.attributes.texcoord
+        && left.attributes.depth == right.attributes.depth;
+    let constant = flat.then(|| {
+        let (color, uv) = left.attributes.resolve();
+        shade(polygon, color, uv, polygon_alpha, vram)
+    });
     for x in start..=end {
         let num = (x - left.x) as i64;
-        let attributes = if span == 0 {
+        let attributes = if flat || span == 0 {
             left.attributes
         } else {
             left.attributes.lerp(&right.attributes, num, span)
@@ -301,10 +312,10 @@ fn draw_span(
             continue;
         }
 
-        let (vertex_color, texcoord) = attributes.resolve();
-        let Some((color, texel_alpha)) =
+        let Some((color, texel_alpha)) = constant.unwrap_or_else(|| {
+            let (vertex_color, texcoord) = attributes.resolve();
             shade(polygon, vertex_color, texcoord, polygon_alpha, vram)
-        else {
+        }) else {
             continue;
         };
         if texel_alpha == 0 {

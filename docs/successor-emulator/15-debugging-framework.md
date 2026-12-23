@@ -1,5 +1,7 @@
 # Prompt 15 — Debugging Framework (`debugger`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 14](14-frontend-ui.md) · [Next · 16](16-savestate-framework.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and prompts 02–04/05 (`CpuIntrospect`) first.
 
 ## Objective

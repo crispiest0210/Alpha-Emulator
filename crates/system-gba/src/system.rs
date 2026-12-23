@@ -619,6 +619,9 @@ impl Bus for GbaSystemBus {
     fn read16(&mut self, addr: u32) -> u16 {
         let addr = addr & !1;
         self.charge(addr, 2);
+        if !self.watch.is_armed() && matches!(Region::of(addr), Region::Rom { .. }) {
+            return u16::from_le_bytes(self.cartridge.read_rom_bytes(addr));
+        }
         self.read16_routed(addr)
     }
 
@@ -643,6 +646,9 @@ impl Bus for GbaSystemBus {
     fn read32(&mut self, addr: u32) -> u32 {
         let addr = addr & !3;
         self.charge(addr, 4);
+        if !self.watch.is_armed() && matches!(Region::of(addr), Region::Rom { .. }) {
+            return u32::from_le_bytes(self.cartridge.read_rom_bytes(addr));
+        }
         (self.read16_routed(addr) as u32)
             | ((self.read16_routed(addr.wrapping_add(2)) as u32) << 16)
     }
@@ -693,6 +699,9 @@ impl GbaSystemBus {
     /// `None` where an instruction cannot be: I/O registers and the cartridge save window are the
     /// two regions [`Bus::peek8`] refuses, because reading them has side effects.
     fn peek16(&self, addr: u32) -> Option<u16> {
+        if matches!(Region::of(addr), Region::Rom { .. }) {
+            return Some(u16::from_le_bytes(self.cartridge.read_rom_bytes(addr)));
+        }
         Some(u16::from_le_bytes([
             self.peek8(addr)?,
             self.peek8(addr + 1)?,
@@ -700,6 +709,9 @@ impl GbaSystemBus {
     }
 
     fn peek32(&self, addr: u32) -> Option<u32> {
+        if matches!(Region::of(addr), Region::Rom { .. }) {
+            return Some(u32::from_le_bytes(self.cartridge.read_rom_bytes(addr)));
+        }
         Some((self.peek16(addr)? as u32) | ((self.peek16(addr + 2)? as u32) << 16))
     }
 
@@ -879,19 +891,17 @@ impl GbaSystem {
     /// Peeked rather than read for the same reason [`Self::intercept_bios_call`] peeks: this is
     /// answering a question about the word the CPU is about to fetch itself, and reading it a
     /// second time through the bus would charge, latch, and log an access that never happened.
-    fn update_open_bus(&mut self) {
+    fn update_open_bus(&mut self) -> Option<u32> {
+        // Share the side-effect-free peek with SWI detection. A missing
+        // peek must never decode the previous contents of the bus latch.
         let pc = self.cpu.regs.pc();
-        if self.cpu.is_thumb() {
-            // A halfword bus duplicated into both halves of the word open-bus reads are
-            // reconstructed from, matching the width the fetch actually was.
-            if let Some(half) = self.bus.peek16(pc & !1) {
-                self.bus
-                    .memory
-                    .set_open_bus((half as u32) | ((half as u32) << 16));
-            }
-        } else if let Some(word) = self.bus.peek32(pc & !3) {
-            self.bus.memory.set_open_bus(word);
-        }
+        let word = if self.cpu.is_thumb() {
+            u32::from(self.bus.peek16(pc & !1)?) * 0x0001_0001
+        } else {
+            self.bus.peek32(pc & !3)?
+        };
+        self.bus.memory.set_open_bus(word);
+        Some(word)
     }
 
     /// Gate BIOS reads on whether code is currently executing inside it.
@@ -925,7 +935,10 @@ impl GbaSystem {
     /// and recorded in the watchpoint log twice. That doubling was most of why an ARM instruction in
     /// internal WRAM cost 13 cycles instead of 1, which starved every commercial game of about nine
     /// tenths of its processor.
-    fn intercept_bios_call(&mut self) -> bool {
+    fn intercept_bios_call(&mut self, instruction: Option<u32>) -> bool {
+        let Some(opcode) = instruction else {
+            return false;
+        };
         if self.bus.memory.has_bios() {
             return false;
         }
@@ -946,9 +959,6 @@ impl GbaSystem {
         // makes. Pokémon Emerald ran at full speed with a black screen for exactly this reason:
         // its first BIOS call fell through to an unmapped vector and the machine sat there.
         let (comment, width) = if self.cpu.is_thumb() {
-            let Some(opcode) = self.bus.peek16(pc & !1) else {
-                return false;
-            };
             // `1101 1111 imm8`. One encoding, no condition field, and the comment is the low
             // byte — there is nothing to guess at here.
             if opcode & 0xFF00 != 0xDF00 {
@@ -956,9 +966,6 @@ impl GbaSystem {
             }
             ((opcode & 0xFF) as u8, 2)
         } else {
-            let Some(opcode) = self.bus.peek32(pc & !3) else {
-                return false;
-            };
             // `cond 1111 imm24`. Bits 24-27 identify the instruction; the 24 below them are the
             // comment, so the mask must not reach into them. Only the always-condition is
             // handled: a conditional `SWI` is vanishingly rare and would need the flag check
@@ -1227,7 +1234,7 @@ impl System for GbaSystem {
         // After any interrupt entry above, so both reflect the instruction genuinely about to
         // run this step rather than the one interrupted.
         self.update_in_bios();
-        self.update_open_bus();
+        let instruction = self.update_open_bus();
         // A CPU that is still halted at this point — `service_interrupt` above did not just wake
         // it — is doing nothing until some event ends the halt. That covers two shapes on this
         // machine, and both are pure overhead one cycle at a time: a plain `Halt`, and an
@@ -1276,7 +1283,7 @@ impl System for GbaSystem {
                 return Cycles((distance + self.bus.take_dma_cycles()) as u64);
             }
         }
-        if self.intercept_bios_call() {
+        if self.intercept_bios_call(instruction) {
             // The call is answered without running the instruction, so it costs nothing beyond
             // a nominal cycle — the real BIOS is slower, and that will matter for a game timing
             // against it, but a wrong non-zero figure is no better than this one.

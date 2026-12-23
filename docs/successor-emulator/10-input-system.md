@@ -1,5 +1,7 @@
 # Prompt 10 — Input System
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 09](09-audio-architecture.md) · [Next · 11](11-system-gb-gbc.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first.
 
 ## Objective

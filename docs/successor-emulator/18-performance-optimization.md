@@ -1,5 +1,7 @@
 # Prompt 18 — Performance Optimization
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 17](17-testing-infrastructure.md) · [Next · 19](19-packaging-cicd-docs.md) · [Measurements](../performance.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and prompt 17 first. This prompt should be undertaken only
 after the relevant system(s) are already accuracy-tested and passing their suites — performance
 work on an incorrect implementation just makes the incorrect behavior faster. Do not reorder this

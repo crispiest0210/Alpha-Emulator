@@ -1,6 +1,6 @@
 # Setup
 
-Getting from a fresh clone to playing a cartridge. Three commands on most machines.
+[Build and run](#get-playing) · [Controls](#controls) · [Save locations](#where-your-files-go) · [Troubleshooting](#when-something-goes-wrong)
 
 ## What you need
 
@@ -15,7 +15,7 @@ Getting from a fresh clone to playing a cartridge. Three commands on most machin
 ## Get playing
 
 ```sh
-git clone <this repository>
+git clone https://github.com/crispiest0210/Alpha-Emulator.git
 cd Alpha-Emulator
 
 cargo xtask setup                          # checks your machine, prints anything missing
@@ -40,6 +40,10 @@ cargo xtask dev
 
 Then drag a ROM onto the window, or paste its path into the library panel's import box. Either way
 it is added to your library and starts playing.
+
+For the optimized desktop build, run `cargo run --release -p frontend-native -- ~/roms/mygame.gba`.
+Use `--data-dir /tmp/alpha-scratch` before the ROM path to isolate test saves and settings.
+Compare unpaced frame times using the [benchmark guide](docs/performance.md).
 
 ## Which files work
 

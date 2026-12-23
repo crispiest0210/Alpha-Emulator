@@ -1,5 +1,7 @@
 # Prompt 02 — Core Framework (`core-common`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 01](01-repo-bootstrap.md) · [Next · 03](03-cpu-sm83.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` first, especially §4 (cross-cutting abstractions). This
 prompt is where those abstractions get real definitions; every later prompt depends on the
 exact trait shapes decided here, so get the signatures right before building on top of them.

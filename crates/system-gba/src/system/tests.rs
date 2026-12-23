@@ -1662,3 +1662,24 @@ mod in_bios {
         );
     }
 }
+
+#[test]
+fn wide_cartridge_reads_match_watched_bytes_across_mirrors_and_partial_rom_end() {
+    let mut rom = spin_rom();
+    rom.extend_from_slice(&[0x45, 0x67, 0x89]);
+    let mut gba = GbaSystem::new(rom, None).unwrap();
+    let bus = &mut gba.bus;
+    for base in [0x0800_0000, 0x0A00_0000, 0x0C00_0000] {
+        for addr in [base, base + 0x1000, base + 0x1004, base + 0x01FF_FFFC] {
+            let word = bus.read32(addr);
+            let half = bus.read16(addr + 2);
+            assert_eq!(bus.peek32(addr), Some(word));
+            assert_eq!(bus.peek16(addr + 2), Some(half));
+            bus.watch.set_armed(true);
+            assert_eq!(bus.read32(addr), word);
+            assert_eq!(bus.read16(addr + 2), half);
+            assert_eq!(bus.watch.drain().count(), 6);
+            bus.watch.set_armed(false);
+        }
+    }
+}

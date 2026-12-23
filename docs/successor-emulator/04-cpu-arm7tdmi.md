@@ -1,5 +1,7 @@
 # Prompt 04 — ARM7TDMI CPU Core (`cpu-arm7tdmi`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 03](03-cpu-sm83.md) · [Next · 05](05-cpu-arm946e.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first.
 
 ## Objective

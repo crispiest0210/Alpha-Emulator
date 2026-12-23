@@ -501,8 +501,7 @@ one is skipped, with a test asserting the backdrop shows through and a comment s
 
 ## Where things stand
 
-`README.md` has the authoritative status, and its "Status & Next Steps" section holds the dated,
-prioritized checklist of what to pick up next. In short: the Game Boy, Game Boy Color, and Game Boy
+`README.md` has the authoritative status, and its "Next steps" section holds the checklist of what to pick up next. In short: the Game Boy, Game Boy Color, and Game Boy
 Advance are **playable** — window, audio, input, save states, rewind — with real accuracy coverage,
 and every ROM in the corpus either passes or carries a written diagnosis. The Nintendo DS **boots
 and draws both screens with sound and 3D**.
@@ -529,14 +528,9 @@ and draws both screens with sound and 3D**.
   one**, measured under prompt 18. See [`docs/performance.md`](docs/performance.md): the cost is
   kept deliberately and recorded as a deviation from prompt 15's "zero measurable overhead"
   constraint rather than reported as compliance.
-- **Mostly done:** prompt 18. The profiling workflow exists (`cargo xtask bench`, `cargo xtask
-  profile`), every implemented system is measured, and the dynarec go/no-go is recorded with the data
-  behind it: **no**, for both CPU cores, because the worst workload on each already runs at 46x and
-  11.3x real time. Findings live in `testing/harness/benches/systems.rs`. The NDS is now measured
-  too, and prompt 18 was right about it: **3.2x real time, without a 3D core**, a fifth of the GBA's
-  margin. That decision is therefore still open rather than inherited, and wants re-asking once the
-  3D rasteriser exists. One optimisation has been made, with a measured problem behind it — see
-  "Performance" below.
+- **Prompt 18.** Use [current measurements](docs/performance.md). The interpreter remains
+  the default. Profile active workloads before revisiting CPU dispatch or GPU acceleration.
+
 - **Done:** prompt 19. CI pins the same toolchain a fresh clone gets and covers lint, the
   crate-boundary rule, unit tests and the accuracy suite on three OSes, `cargo doc` with warnings
   denied, a release-profile build of the shipped binaries, and `cargo bench --no-run`. `release.yml`
@@ -720,7 +714,7 @@ budget, and no save-chip write timing — a game polling for "write finished" is
 under "The gaps behind it" above, and it is finishing work rather than new hardware.
 
 `crates/system-nds/src/lib.rs`'s Status section is the most complete accurate summary of what the
-DS has; `README.md`'s status table and its "What actually works" entry for the DS are the short
+DS has; `README.md`'s status table and its component table are the short
 version. Keep them current together.
 
 Two things to know before picking any of it up:
@@ -733,10 +727,8 @@ Two things to know before picking any of it up:
   than applied, and `save_ram` returns `None` until the type is settled, so a file of the wrong
   shape never reaches the disk. Once a save file exists its size settles the question outright,
   so the heuristic only ever runs on a cartridge's first save.
-- **The DS's margin is a fifth of the GBA's** — about 3.1x real time — and the reason is the CPU
-  interpreters, not the rasteriser. See "Performance" below; prompt 18's expectation about the 3D
-  core was measured and turned out backwards. If the DS needs to be faster, CPU dispatch is where
-  to look, and that is the one dynarec question still open.
+- **DS idle time and active execution differ.** Run `nds/active` alongside the two stationary
+  loops. The latter can skip both interpreters for a device quantum.
 
 If the 3D rasteriser ever *does* need replacing, `system-nds` has no `wgpu` dependency and prompt 13
 forbids it one: the answer is `frontend-native` consuming `gpu3d::geometry::DisplayList`, which is
@@ -758,29 +750,12 @@ command a key sends is driven end to end through the real channel API against a 
 thread in `frontend-core/src/tests.rs`. The untested link is the two-line hop between them. Press
 them yourself before touching that code.
 
-### Performance, and what it means for the smaller items
+### Performance
 
-`testing/harness/benches/systems.rs` has the numbers and the reasoning. Two findings that should
-change where anyone looks next:
-
-- **On a Game Boy frame with music, the APU costs more than the PPU** — about a third of the frame
-  against a sixth. Not what you would guess for a machine whose job is drawing a picture.
-- **The DS is the tight one, at about 3.1x real time**, against 11x to 80x everywhere else. Read
-  `nds/` benchmark numbers against `gba/spin` from the *same run*: the DS case is close enough to
-  its budget that a laptop under sustained load moves it by 70%, which has already produced one
-  "regression" that was nothing of the kind.
-- **Prompt 18 expected the 3D rasteriser to be the DS's bottleneck, and the measurement says it is
-  not.** Three screen-filling quads with overdraw cost about 0.73 ms — roughly 5 ns a rasterised
-  pixel — against the 5.3 ms the two CPU interpreters cost with both cores doing nothing. If the DS
-  ever needs to be faster, CPU dispatch is where to look. That is the dynarec question, and it is
-  still open for this system alone. Its first measurement was 1.1x, and the cause was not the two 2D
-  engines: turning both displays off saved 1.5%. It was `NdsBus` composing every wide access out of
-  byte accesses, so each instruction fetch paid four region decodes. Reading RAM at its real width
-  cut a frame by 65%. That is the only optimisation in this project, and it had a measured problem
-  behind it — which is the bar for the next one too.
-
-`cargo xtask bench --quick --filter gb/` is the fast loop; `--save-baseline` and `--baseline` are how a
-before/after claim gets made, and prompt 18 requires one for every optimisation.
+Use [the benchmark guide](docs/performance.md) for paired comparisons. Keep the watchpoint
+path observable. A DS idle shortcut may skip interleaving only while both cores are stationary,
+and must still advance timers, DMA, audio and video. Compare save states against watched execution.
+GBA ROM reads must charge once at the requested width and preserve floating bytes at the image end.
 
 ### Smaller, well-defined items
 

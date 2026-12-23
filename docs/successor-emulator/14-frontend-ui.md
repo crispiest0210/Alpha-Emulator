@@ -1,5 +1,7 @@
 # Prompt 14 — Frontend / UI (`frontend-core`, `frontend-native`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 13](13-system-nds.md) · [Next · 15](15-debugging-framework.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and prompts 02, 09, 10, and (for whichever systems exist by
 the time this is implemented) 11–13 first.
 

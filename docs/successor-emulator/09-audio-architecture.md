@@ -1,5 +1,7 @@
 # Prompt 09 — Audio Architecture (`apu-shared` + output pipeline)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 08](08-graphics-architecture.md) · [Next · 10](10-input-system.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md`, `02-core-framework.md`, and `07-scheduler-timing.md` first.
 
 ## Objective

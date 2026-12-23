@@ -1,5 +1,7 @@
 # Prompt 08 — Graphics Architecture (`ppu-tile2d` + per-system PPU/GPU backends)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 07](07-scheduler-timing.md) · [Next · 09](09-audio-architecture.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md`, `02-core-framework.md`, and `07-scheduler-timing.md` first.
 
 ## Objective

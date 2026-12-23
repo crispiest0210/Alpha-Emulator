@@ -1,5 +1,7 @@
 # Prompt 05 — ARM946E-S CPU Core (`cpu-arm946e`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 04](04-cpu-arm7tdmi.md) · [Next · 06](06-memory-subsystem.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md`, `02-core-framework.md`, and `04-cpu-arm7tdmi.md` first.
 This prompt builds on the ARM7TDMI implementation rather than starting from zero — do not
 reimplement ARM/THUMB decode logic from scratch.

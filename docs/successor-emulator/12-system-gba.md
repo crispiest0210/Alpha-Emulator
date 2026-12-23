@@ -1,5 +1,7 @@
 # Prompt 12 — Game Boy Advance System Assembly (`system-gba`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 11](11-system-gb-gbc.md) · [Next · 13](13-system-nds.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md`, prompts 02–10, and prompt 11 first. Prompt 11's GB/GBC
 implementation is the proven reference pattern for how a `System` is assembled from shared
 components — follow that pattern here, adapted for GBA's larger scope, rather than starting the

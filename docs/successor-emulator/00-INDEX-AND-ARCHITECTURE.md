@@ -1,5 +1,7 @@
 # Successor Emulator — Master Architecture & Prompt Index
 
+[Project](../../README.md) · [Next · 01](01-repo-bootstrap.md)
+
 **Read this document before opening any other prompt in this directory.** It is the shared
 reference every other prompt in `docs/successor-emulator/` assumes you already know. Each
 individual prompt is self-contained for its own deliverable but deliberately does not repeat

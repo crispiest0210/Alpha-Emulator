@@ -1,5 +1,7 @@
 # Prompt 13 — Nintendo DS System Assembly (`system-nds`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 12](12-system-gba.md) · [Next · 14](14-frontend-ui.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md`, prompts 02–10, and prompts 11–12 first. This is the largest
 and most complex system in the project; do not start it until GBA (prompt 12) is stable and
 accuracy-tested, since NDS reuses substantial GBA-adjacent infrastructure and its own bring-up

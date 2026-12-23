@@ -155,38 +155,39 @@ pub fn render_text_background<M: TilemapSource>(
     let row_in_tile = source_y % 8;
 
     let mut pixels = [0u8; 8];
-    // Track which tile is loaded so a run of pixels inside one tile decodes its row once
-    // rather than eight times.
-    let mut loaded_tile_x = u32::MAX;
-    let mut tile = TileRef::default();
-
-    for x in params.start_x..out.width() {
-        let screen_x = x as u32 - params.origin_x.min(x as u32);
-        let source_x = (screen_x.wrapping_add(params.scroll_x)) % map_pixel_width;
-        let tile_x = source_x / 8;
-
-        if tile_x != loaded_tile_x {
-            tile = map.tile_at(tile_x, tile_y);
-            tile_row_pixels(&tile, tile_data, params.depth, row_in_tile, &mut pixels);
-            loaded_tile_x = tile_x;
+    // Wrap and decode once per visible tile run. Before the origin
+    // the source is clamped to column zero, so it cannot advance yet.
+    let mut x = params.start_x;
+    while x < out.width() {
+        let screen_x = (x as u32).saturating_sub(params.origin_x);
+        let source_x = screen_x.wrapping_add(params.scroll_x) % map_pixel_width;
+        let tile = map.tile_at(source_x / 8, tile_y);
+        tile_row_pixels(&tile, tile_data, params.depth, row_in_tile, &mut pixels);
+        let first = (source_x % 8) as usize;
+        let count = if (x as u32) < params.origin_x {
+            1
+        } else {
+            (8 - first).min(out.width() - x)
+        };
+        for &color in &pixels[first..first + count] {
+            let dest = x;
+            x += 1;
+            if color == 0 && params.transparent_index_zero {
+                continue;
+            }
+            out.set(
+                dest,
+                IndexedPixel {
+                    color,
+                    palette: tile.palette,
+                    priority: tile.priority,
+                    layer: params.layer,
+                    source: PixelSource::Background,
+                    // Only a sprite can force a blend; a background is selected by `BLDCNT` or not.
+                    forces_blend: false,
+                },
+            );
         }
-
-        let color = pixels[(source_x % 8) as usize];
-        if color == 0 && params.transparent_index_zero {
-            continue;
-        }
-        out.set(
-            x,
-            IndexedPixel {
-                color,
-                palette: tile.palette,
-                priority: tile.priority,
-                layer: params.layer,
-                source: PixelSource::Background,
-                // Only a sprite can force a blend; a background is selected by `BLDCNT` or not.
-                forces_blend: false,
-            },
-        );
     }
 }
 
@@ -675,6 +676,27 @@ mod tests {
         // Pixel 0 is colour index 0, but it is a Background pixel, not the backdrop.
         assert_eq!(line.get(0).color, 0);
         assert_eq!(line.get(0).source, PixelSource::Background);
+    }
+
+    #[test]
+    fn tile_runs_preserve_clipping_origin_and_wrapping_scroll() {
+        let tile = striped_2bpp_tile();
+        let map = UniformMap {
+            tile: TileRef::default(),
+        };
+        for origin in [0, 3, 14] {
+            for scroll in [0, 1, 7, 255, u32::MAX] {
+                let mut line = ScanlineBuffer::new(19);
+                let mut params = BackgroundParams::full_line(0, scroll, 0, BitDepth::Two);
+                params.start_x = 2;
+                params.origin_x = origin;
+                render_text_background(&map, &tile, &params, &mut line);
+                for x in 2..19 {
+                    let column = (x as u32).saturating_sub(origin).wrapping_add(scroll) % 8;
+                    assert_eq!(line.get(x).color, (column / 2) as u8);
+                }
+            }
+        }
     }
 
     #[test]

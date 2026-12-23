@@ -1,5 +1,7 @@
 # Prompt 07 — Scheduler & Timing Integration
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 06](06-memory-subsystem.md) · [Next · 08](08-graphics-architecture.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first. Prompt 02 defines the
 generic `Scheduler<E>` primitive; this prompt is about *using it correctly* to wire timers, the
 PPU's scanline/mode state machine, the APU frame sequencer, and DMA triggers into a coherent

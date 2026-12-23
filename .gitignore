@@ -1,5 +1,6 @@
 # Build output
 /target/
+/testing/harness/target/criterion/
 **/*.rs.bk
 
 # Fetched at test time, never committed (see prompt 17)

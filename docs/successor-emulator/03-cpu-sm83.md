@@ -1,5 +1,7 @@
 # Prompt 03 — Sharp SM83 CPU Core (`cpu-sm83`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 02](02-core-framework.md) · [Next · 04](04-cpu-arm7tdmi.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` and `02-core-framework.md` first. This prompt implements
 `crates/cpu-sm83` against the `Cpu`, `Bus`, and `Savable` traits defined in prompt 02 — it does
 not redefine them.

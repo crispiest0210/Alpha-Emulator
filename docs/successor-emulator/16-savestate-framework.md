@@ -1,5 +1,7 @@
 # Prompt 16 — Save-State Framework (`savestate`)
 
+[Project](../../README.md) · [Architecture](00-INDEX-AND-ARCHITECTURE.md) · [Previous · 15](15-debugging-framework.md) · [Next · 17](17-testing-infrastructure.md)
+
 Read `00-INDEX-AND-ARCHITECTURE.md` (especially §1 lesson 1 and §4) and prompt 02 first. This
 prompt should land early relative to prompts 03–13 in practice — those prompts assume the
 `Savable` trait already exists — but is documented here, in sequence with the other cross-cutting
